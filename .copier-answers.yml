@@ -1,0 +1,10 @@
+# Changes here will be overwritten by Copier; NEVER EDIT MANUALLY
+_commit: de3285a
+_src_path: gh:gnantel/project-template
+ci: true
+java_group_id: com.gerardnantel
+language: java
+project_description: A toolkit of reusable Java libraries
+project_kind: library
+project_name: java-toolkit
+spring_boot: false

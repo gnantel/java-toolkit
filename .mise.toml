@@ -1,0 +1,6 @@
+[tools]
+ast-grep = "0.51"
+just = "1"
+lefthook = "2"
+java = "temurin-21"
+maven = "3.9"

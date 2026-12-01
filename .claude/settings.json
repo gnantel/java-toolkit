@@ -1,0 +1,50 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(just:*)",
+      "Bash(mise exec -- just:*)",
+      "Bash(mvn:*)",
+      "Bash(java-format/format-java.sh:*)",
+      "Bash(git diff:*)",
+      "Bash(git log:*)",
+      "Bash(git show:*)",
+      "Bash(git status:*)",
+      "Bash(git merge-base:*)",
+      "Bash(git rev-parse:*)"
+    ]
+  },
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write|MultiEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/format-edited-file.sh"
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/lint-before-stop.sh"
+          }
+        ]
+      }
+    ]
+  },
+  "extraKnownMarketplaces": {
+    "personal": {
+      "source": {
+        "source": "github",
+        "repo": "gnantel/claude-plugins"
+      }
+    }
+  },
+  "enabledPlugins": {
+    "coding-standards@personal": true
+  }
+}
