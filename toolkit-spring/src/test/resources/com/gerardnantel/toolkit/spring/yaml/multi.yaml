@@ -1,0 +1,9 @@
+key1:
+  sub1: value1
+  sub2: value2
+shared: first
+---
+key2:
+  sub3: value3
+  sub4: value4
+shared: second
