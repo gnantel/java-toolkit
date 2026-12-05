@@ -1,6 +1,6 @@
 package com.gerardnantel.toolkit.spring.yaml;
 
-import static org.springframework.util.StringUtils.hasText;
+import static org.apache.commons.lang3.StringUtils.isNotBlank;
 
 import java.io.IOException;
 import java.util.List;
@@ -34,11 +34,11 @@ final class YamlAwarePropertySourceFactory extends DefaultPropertySourceFactory 
     }
 
     private static String nameOrDefault(@Nullable String name, Resource resource) {
-        if (hasText(name)) {
+        if (isNotBlank(name)) {
             return name;
         }
         String description = resource.getDescription();
-        if (hasText(description)) {
+        if (isNotBlank(description)) {
             return description;
         }
         return resource.getClass().getSimpleName() + "@" + System.identityHashCode(resource);
