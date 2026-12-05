@@ -3,6 +3,7 @@ package com.gerardnantel.toolkit.spring.yaml;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.io.IOException;
+import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Test;
 import org.springframework.core.env.CompositePropertySource;
 import org.springframework.core.env.MapPropertySource;
@@ -11,7 +12,6 @@ import org.springframework.core.io.ClassPathResource;
 import org.springframework.core.io.Resource;
 import org.springframework.core.io.support.EncodedResource;
 import org.springframework.core.io.support.ResourcePropertySource;
-import org.springframework.lang.Nullable;
 
 /** Tests which property source the factory creates for each kind of resource, and how it names it. */
 class YamlAwarePropertySourceFactoryTest {
@@ -60,6 +60,12 @@ class YamlAwarePropertySourceFactoryTest {
     @Test
     void namesSourceAfterResourceDescriptionWhenNoNameIsProvided() throws IOException {
         assertThat(createPropertySource(null, "test.yaml").getName())
+                .isEqualTo("class path resource [com/gerardnantel/toolkit/spring/yaml/test.yaml]");
+    }
+
+    @Test
+    void namesSourceAfterResourceDescriptionWhenTheNameIsBlank() throws IOException {
+        assertThat(createPropertySource(" ", "test.yaml").getName())
                 .isEqualTo("class path resource [com/gerardnantel/toolkit/spring/yaml/test.yaml]");
     }
 

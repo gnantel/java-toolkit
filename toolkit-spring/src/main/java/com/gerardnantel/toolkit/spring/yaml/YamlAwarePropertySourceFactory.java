@@ -2,13 +2,13 @@ package com.gerardnantel.toolkit.spring.yaml;
 
 import java.io.IOException;
 import java.util.List;
+import org.jspecify.annotations.Nullable;
 import org.springframework.boot.env.YamlPropertySourceLoader;
 import org.springframework.core.env.CompositePropertySource;
 import org.springframework.core.env.PropertySource;
 import org.springframework.core.io.Resource;
 import org.springframework.core.io.support.DefaultPropertySourceFactory;
 import org.springframework.core.io.support.EncodedResource;
-import org.springframework.lang.Nullable;
 import org.springframework.util.StringUtils;
 
 /**
@@ -33,7 +33,7 @@ final class YamlAwarePropertySourceFactory extends DefaultPropertySourceFactory 
     }
 
     private static String nameOrDefault(@Nullable String name, Resource resource) {
-        if (name != null) {
+        if (StringUtils.hasText(name)) {
             return name;
         }
         String description = resource.getDescription();
