@@ -1,0 +1,8 @@
+greeting:
+  salutation: Hello
+  languages:
+    - en
+    - fr
+  translations:
+    en: Hello
+    fr: Bonjour

@@ -4,6 +4,11 @@ A toolkit of reusable Java libraries, built with Maven as sibling modules under
 the `toolkit-parent` parent POM. Generated from
 [project-template](https://github.com/gnantel/project-template).
 
+## Modules
+
+- [toolkit-spring](toolkit-spring/README.md): Spring and Spring Boot extensions, such as
+  `@YamlPropertySource` for YAML defaults.
+
 ## Build
 
 Requires [mise](https://mise.jdx.dev) (it provides Java, Maven, just and the linters):
