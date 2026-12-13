@@ -19,6 +19,7 @@
   </properties>
 
   <modules>
+    <module>../toolkit-lang</module>
     <module>../toolkit-spring</module>
   </modules>
 
