@@ -6,6 +6,8 @@ the `toolkit-parent` parent POM. Generated from
 
 ## Modules
 
+- [toolkit-lang](toolkit-lang/README.md): core Java helpers, such as `{}`-style
+  message formatting and exception helpers.
 - [toolkit-spring](toolkit-spring/README.md): Spring and Spring Boot extensions, such as
   `@YamlPropertySource` for YAML defaults.
 
