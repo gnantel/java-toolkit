@@ -21,6 +21,7 @@
   <modules>
     <module>../toolkit-lang</module>
     <module>../toolkit-spring</module>
+    <module>../toolkit-app-parent</module>
   </modules>
 
   <dependencyManagement>
