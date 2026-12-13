@@ -19,6 +19,7 @@
   </properties>
 
   <modules>
+    <module>../toolkit-log4j2</module>
     <module>../toolkit-spring</module>
   </modules>
 
