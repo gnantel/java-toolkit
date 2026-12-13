@@ -20,6 +20,7 @@
 
   <modules>
     <module>../toolkit-lang</module>
+    <module>../toolkit-log4j2</module>
     <module>../toolkit-spring</module>
     <module>../toolkit-app-parent</module>
   </modules>
