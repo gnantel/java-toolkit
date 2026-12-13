@@ -39,6 +39,10 @@ sibling directory beside it (`toolkit-<name>/`) that names it as parent with
 `<relativePath>../toolkit-parent</relativePath>`. Add each new module to the parent's `<modules>` as
 `../toolkit-<name>`. The `just` recipes and hooks run Maven with `-f toolkit-parent`.
 
+`toolkit-app-parent` is the exception: a parent POM for applications that extends
+`spring-boot-starter-parent`, so it gets none of `toolkit-parent`'s build config. It is in the reactor
+so the build runs its Invoker tests (`src/it`, bound to the `test` phase).
+
 Within a module, code is organized by feature, never by layer. A feature keeps its code, config
 and tests together and exposes a small surface.
 
