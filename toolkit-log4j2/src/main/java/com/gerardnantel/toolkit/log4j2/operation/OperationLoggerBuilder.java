@@ -27,7 +27,7 @@ public final class OperationLoggerBuilder {
         this.operation = requireNonNull(operation, "operation");
     }
 
-    /** Whether to log at all; a disabled builder builds {@link OperationLogger#noop()}. */
+    /** Whether to log at all; a disabled builder builds a logger that logs nothing. */
     public OperationLoggerBuilder enabled(boolean enabled) {
         this.enabled = enabled;
         return this;
@@ -79,10 +79,10 @@ public final class OperationLoggerBuilder {
         return this;
     }
 
-    /** Builds the logger, or {@link OperationLogger#noop()} when disabled. */
+    /** Builds the logger, or one that logs nothing when disabled. */
     public OperationLogger build() {
         if (!enabled) {
-            return OperationLogger.noop();
+            return NoopOperationLogger.INSTANCE;
         }
         return new StructuredOperationLogger(
                 new OperationSettings(logger, operation, logInterval, totalSteps, failureLevel, clock)

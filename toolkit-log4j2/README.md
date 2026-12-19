@@ -46,6 +46,6 @@ try (var context = CloseableThreadContext.put("tenant", tenantId)) {
   structured logging they appear as a JSON object in the `message` field.
 - Fields that apply to a whole scope, such as a tenant or request id, go in the
   `ThreadContext` with `CloseableThreadContext`, as above.
-- `enabled(false)` or `OperationLogger.noop()` gives a logger that logs nothing,
+- `enabled(false)` gives a logger that logs nothing,
   for callers that make progress logging optional.
 - Progress can be reported from several threads on one logger.

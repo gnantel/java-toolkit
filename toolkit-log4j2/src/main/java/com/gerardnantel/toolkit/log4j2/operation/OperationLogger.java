@@ -20,11 +20,6 @@ public interface OperationLogger {
         return new OperationLoggerBuilder(operation);
     }
 
-    /** Returns a logger that logs nothing, for callers that make progress logging optional. */
-    static OperationLogger noop() {
-        return NoopOperationLogger.INSTANCE;
-    }
-
     /** Logs that the operation started and restarts its elapsed time. */
     void start();
 
