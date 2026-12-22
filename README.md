@@ -26,3 +26,25 @@ just check
 ```
 
 Run Maven directly with `mvn -f toolkit-parent <goals>`.
+
+## Release
+
+Releases go to Maven Central under `com.gerardnantel`. The version comes from the
+tag; the POMs keep their `-SNAPSHOT` version.
+
+1. Push a version tag from an up-to-date `main`: `git tag v<version>`, then
+   `git push origin v<version>`. The Release workflow runs the checks, then signs
+   and uploads the modules.
+2. Check the validated deployment in the
+   [Central portal](https://central.sonatype.com/publishing/deployments) and
+   publish it there, or drop it. A published version can't be changed or deleted.
+
+The workflow reads these GitHub Actions secrets:
+
+- `CENTRAL_USERNAME` and `CENTRAL_PASSWORD`: a Central portal user token.
+- `GPG_PRIVATE_KEY` and `GPG_PASSPHRASE`: the signing key, ASCII-armored, whose
+  public key is on a key server Central reads, such as `keyserver.ubuntu.com`.
+
+## License
+
+[Apache License 2.0](LICENSE)

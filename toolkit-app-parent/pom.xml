@@ -23,6 +23,28 @@
   <packaging>pom</packaging>
   <name>java-toolkit app parent</name>
   <description>Parent POM for Spring Boot applications that run on the Log4j2 backend</description>
+  <url>https://github.com/gnantel/java-toolkit</url>
+
+  <licenses>
+    <license>
+      <name>Apache-2.0</name>
+      <url>https://www.apache.org/licenses/LICENSE-2.0</url>
+    </license>
+  </licenses>
+
+  <developers>
+    <developer>
+      <id>gnantel</id>
+      <name>Gerard Nantel</name>
+      <url>https://github.com/gnantel</url>
+    </developer>
+  </developers>
+
+  <scm>
+    <connection>scm:git:https://github.com/gnantel/java-toolkit.git</connection>
+    <developerConnection>scm:git:git@github.com:gnantel/java-toolkit.git</developerConnection>
+    <url>https://github.com/gnantel/java-toolkit</url>
+  </scm>
 
   <properties>
     <!-- Must match the spring-boot-starter-parent version above: Maven cannot read it from there. -->
@@ -104,4 +126,44 @@
       </plugin>
     </plugins>
   </build>
+
+  <profiles>
+    <profile>
+      <id>release</id>
+      <build>
+        <plugins>
+          <plugin>
+            <groupId>org.apache.maven.plugins</groupId>
+            <artifactId>maven-gpg-plugin</artifactId>
+            <version>3.2.8</version>
+            <inherited>false</inherited>
+            <configuration>
+              <signer>bc</signer>
+            </configuration>
+            <executions>
+              <execution>
+                <id>sign-artifacts</id>
+                <phase>verify</phase>
+                <goals>
+                  <goal>sign</goal>
+                </goals>
+              </execution>
+            </executions>
+          </plugin>
+          <plugin>
+            <groupId>org.sonatype.central</groupId>
+            <artifactId>central-publishing-maven-plugin</artifactId>
+            <version>0.12.0</version>
+            <inherited>false</inherited>
+            <extensions>true</extensions>
+            <configuration>
+              <publishingServerId>central</publishingServerId>
+              <autoPublish>false</autoPublish>
+              <waitUntil>validated</waitUntil>
+            </configuration>
+          </plugin>
+        </plugins>
+      </build>
+    </profile>
+  </profiles>
 </project>
