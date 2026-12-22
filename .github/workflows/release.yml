@@ -29,12 +29,17 @@ jobs:
           server-id: central
           server-username-env-var: CENTRAL_USERNAME
           server-password-env-var: CENTRAL_PASSWORD
+      - name: Check that the tag matches the POM version
+        run: |
+          pom_version="$(just project-version)"
+          expected_tag="v${pom_version%-SNAPSHOT}"
+          if [ "$GITHUB_REF_NAME" != "$expected_tag" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME does not match POM version $pom_version: expected $expected_tag"
+            exit 1
+          fi
       - run: just check
-      - name: Set the version from the tag
-        run: >
-          mvn -B -f toolkit-parent org.codehaus.mojo:versions-maven-plugin:2.26.0:set
-          -DnewVersion="${GITHUB_REF_NAME#v}" -DprocessAllModules -DgenerateBackupPoms=false
-      # Tests ran in `just check`; the Invoker projects also expect the development version.
+      - run: just set-version "${GITHUB_REF_NAME#v}"
+      # Tests ran in `just check`.
       - name: Sign and upload to Maven Central
         run: >
           mvn -B -f toolkit-parent -Prelease -DskipTests -Dinvoker.skip deploy

@@ -29,15 +29,18 @@ Run Maven directly with `mvn -f toolkit-parent <goals>`.
 
 ## Release
 
-Releases go to Maven Central under `com.gerardnantel`. The version comes from the
-tag; the POMs keep their `-SNAPSHOT` version.
+Releases go to Maven Central under `com.gerardnantel`. On `main` the POMs always
+have the next release's version with `-SNAPSHOT`; the Release workflow drops the
+suffix in its own checkout, and fails if the tag doesn't match.
 
-1. Push a version tag from an up-to-date `main`: `git tag v<version>`, then
-   `git push origin v<version>`. The Release workflow runs the checks, then signs
-   and uploads the modules.
+1. From an up-to-date `main` at `<version>-SNAPSHOT`, push the tag:
+   `git tag v<version>`, then `git push origin v<version>`. The workflow runs the
+   checks, then signs and uploads the modules.
 2. Check the validated deployment in the
    [Central portal](https://central.sonatype.com/publishing/deployments) and
    publish it there, or drop it. A published version can't be changed or deleted.
+3. Move `main` to the next version with `just set-version <next>-SNAPSHOT`, in a
+   pull request.
 
 The workflow reads these GitHub Actions secrets:
 
