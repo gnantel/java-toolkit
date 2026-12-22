@@ -29,9 +29,10 @@ Run Maven directly with `mvn -f toolkit-parent <goals>`.
 
 ## Release
 
-Releases go to Maven Central under `com.gerardnantel`. On `main` the POMs always
-have the next release's version with `-SNAPSHOT`; the Release workflow drops the
-suffix in its own checkout, and fails if the tag doesn't match.
+Releases go to Maven Central under `com.gerardnantel`. Every module takes its
+version from `revision` in `.mvn/maven.config`, which on `main` is always the next
+release's version with `-SNAPSHOT`. The Release workflow drops the suffix, and
+fails if the tag doesn't match.
 
 1. From an up-to-date `main` at `<version>-SNAPSHOT`, push the tag:
    `git tag v<version>`, then `git push origin v<version>`. The workflow runs the
@@ -39,8 +40,7 @@ suffix in its own checkout, and fails if the tag doesn't match.
 2. Check the validated deployment in the
    [Central portal](https://central.sonatype.com/publishing/deployments) and
    publish it there, or drop it. A published version can't be changed or deleted.
-3. Move `main` to the next version with `just set-version <next>-SNAPSHOT`, in a
-   pull request.
+3. Set `revision` to `<next>-SNAPSHOT` in a pull request.
 
 The workflow reads these GitHub Actions secrets:
 

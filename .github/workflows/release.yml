@@ -31,18 +31,20 @@ jobs:
           server-password-env-var: CENTRAL_PASSWORD
       - name: Check that the tag matches the POM version
         run: |
-          pom_version="$(just project-version)"
+          pom_version="$(mvn -q -N -f toolkit-parent \
+            org.apache.maven.plugins:maven-help-plugin:3.5.2:evaluate \
+            -Dexpression=project.version -DforceStdout)"
           expected_tag="v${pom_version%-SNAPSHOT}"
           if [ "$GITHUB_REF_NAME" != "$expected_tag" ]; then
             echo "::error::Tag $GITHUB_REF_NAME does not match POM version $pom_version: expected $expected_tag"
             exit 1
           fi
       - run: just check
-      - run: just set-version "${GITHUB_REF_NAME#v}"
       # Tests ran in `just check`.
       - name: Sign and upload to Maven Central
         run: >
-          mvn -B -f toolkit-parent -Prelease -DskipTests -Dinvoker.skip deploy
+          mvn -B -f toolkit-parent -Prelease -Drevision="${GITHUB_REF_NAME#v}"
+          -DskipTests -Dinvoker.skip deploy
         env:
           CENTRAL_USERNAME: ${{ secrets.CENTRAL_USERNAME }}
           CENTRAL_PASSWORD: ${{ secrets.CENTRAL_PASSWORD }}

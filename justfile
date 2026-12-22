@@ -23,10 +23,3 @@ test:
 check:
     ast-grep scan
     mvn -B -q -f toolkit-parent spotless:check test
-
-project-version:
-    @mvn -q -N -f toolkit-parent org.apache.maven.plugins:maven-help-plugin:3.5.2:evaluate -Dexpression=project.version -DforceStdout
-
-# Not `versions:set`: it misses the Invoker projects in src/it, which name toolkit-app-parent's version.
-set-version version:
-    git ls-files '*pom.xml' | xargs sed -i "s|<version>$(just project-version)</version>|<version>{{version}}</version>|"

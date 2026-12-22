@@ -19,7 +19,7 @@
 
   <groupId>com.gerardnantel</groupId>
   <artifactId>toolkit-app-parent</artifactId>
-  <version>0.1.0-SNAPSHOT</version>
+  <version>${revision}</version>
   <packaging>pom</packaging>
   <name>java-toolkit app parent</name>
   <description>Parent POM for Spring Boot applications that run on the Log4j2 backend</description>
@@ -106,6 +106,9 @@
           <cloneProjectsTo>${project.build.directory}/it</cloneProjectsTo>
           <postBuildHookScript>verify</postBuildHookScript>
           <streamLogsOnFailures>true</streamLogsOnFailures>
+          <properties>
+            <revision>${revision}</revision>
+          </properties>
         </configuration>
         <executions>
           <execution>
@@ -123,6 +126,26 @@
         <artifactId>spotless-maven-plugin</artifactId>
         <version>3.11.0</version>
         <inherited>false</inherited>
+      </plugin>
+      <plugin>
+        <groupId>org.codehaus.mojo</groupId>
+        <artifactId>flatten-maven-plugin</artifactId>
+        <version>1.10.1</version>
+        <inherited>false</inherited>
+        <configuration>
+          <flattenMode>resolveCiFriendliesOnly</flattenMode>
+          <updatePomFile>true</updatePomFile>
+          <outputDirectory>${project.build.directory}</outputDirectory>
+        </configuration>
+        <executions>
+          <execution>
+            <id>resolve-published-version</id>
+            <phase>process-resources</phase>
+            <goals>
+              <goal>flatten</goal>
+            </goals>
+          </execution>
+        </executions>
       </plugin>
     </plugins>
   </build>
