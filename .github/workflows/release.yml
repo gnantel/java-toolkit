@@ -1,0 +1,52 @@
+# Uploads a release to Maven Central when a version tag such as v1.2.3 is pushed. Central keeps
+# releases forever, so the upload stops after validation and a person publishes it in the portal.
+name: Release
+
+on:
+  push:
+    tags: ["v[0-9]+.[0-9]+.[0-9]+"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: extractions/setup-just@v4
+      - uses: jdx/mise-action@v5
+        with:
+          install_args: ast-grep
+      - uses: actions/setup-java@v6.3.0
+        with:
+          distribution: temurin
+          java-version: "21"
+          server-id: central
+          server-username-env-var: CENTRAL_USERNAME
+          server-password-env-var: CENTRAL_PASSWORD
+      - name: Check that the tag matches the POM version
+        run: |
+          pom_version="$(mvn -q -N -f toolkit-parent \
+            org.apache.maven.plugins:maven-help-plugin:3.5.2:evaluate \
+            -Dexpression=project.version -DforceStdout)"
+          expected_tag="v${pom_version%-SNAPSHOT}"
+          if [ "$GITHUB_REF_NAME" != "$expected_tag" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME does not match POM version $pom_version: expected $expected_tag"
+            exit 1
+          fi
+      - run: just check
+      # Tests ran in `just check`.
+      - name: Sign and upload to Maven Central
+        run: >
+          mvn -B -f toolkit-parent -Prelease -Drevision="${GITHUB_REF_NAME#v}"
+          -DskipTests -Dinvoker.skip deploy
+        env:
+          CENTRAL_USERNAME: ${{ secrets.CENTRAL_USERNAME }}
+          CENTRAL_PASSWORD: ${{ secrets.CENTRAL_PASSWORD }}
+          MAVEN_GPG_KEY: ${{ secrets.GPG_PRIVATE_KEY }}
+          MAVEN_GPG_PASSPHRASE: ${{ secrets.GPG_PASSPHRASE }}
