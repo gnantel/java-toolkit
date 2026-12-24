@@ -1,0 +1,110 @@
+package com.gerardnantel.toolkit.telemetry.tags;
+
+import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException;
+
+import java.lang.reflect.Method;
+import java.util.List;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+
+/** Tests that a mistake in a tag is rejected when the tag is prepared, with a message that says where it is. */
+class InvalidTagTest {
+
+    @ParameterizedTest
+    @CsvSource(
+            delimiter = '|',
+            value = {
+                    "job                     | expected key=value",
+                    "={jobId}                | the key must not be empty",
+                    "'my job={jobId}'        | the key must not be empty or contain spaces",
+                    "job={jobId              | expected a single path",
+                    "job=jobId}              | expected a single path",
+                    "job={}                  | expected a single path",
+                    "job=job-{jobId}         | expected a single path",
+                    "job={jobId}{jobId}      | expected a single path",
+                    "job={ jobId }           | expected a single path",
+                    "job={jobId.}            | expected a single path",
+                    "job={items[0]}          | expected a single path",
+                    "job={cancel()}          | expected a single path",
+                    "job={jobId.charAt(0)}   | expected a single path",
+                    "job={unknown}           | the method has no parameter unknown",
+                    "job={self.name}         | the method has no parameter self",
+                    "job={this.unknown}      | no readable property unknown",
+                    "job={this.LIMIT}        | no readable property LIMIT",
+                    "job={this.cancel}       | no readable property cancel",
+                    "job={this.unknown()}    | no accessible method unknown()",
+                    "job={this.reset()}      | no accessible method reset()",
+                    "job={this.count()}      | no accessible method count()",
+                    "job={other.secret()}    | no accessible method secret()",
+                    "job={-return}           | the return value can't be read before the call"
+            }
+    )
+    void rejectsTheTag(String tag, String reason) {
+        assertThatIllegalArgumentException().isThrownBy(() -> prepare(jobsMethod("find"), tag))
+                .withMessageContaining(tag)
+                .withMessageContaining("Jobs.find(")
+                .withMessageContaining(reason);
+    }
+
+    @Test
+    void rejectsTheReturnValueOfAVoidMethod() {
+        assertThatIllegalArgumentException().isThrownBy(() -> prepare(jobsMethod("save"), "job={return}"))
+                .withMessageContaining("the method returns nothing");
+    }
+
+    @Test
+    void rejectsARepeatedKey() {
+        assertThatIllegalArgumentException().isThrownBy(() -> prepare(jobsMethod("find"), "job={jobId}", "job=other"))
+                .withMessageContaining("job=other")
+                .withMessageContaining("already used");
+    }
+
+    @Test
+    void rejectsParametersOfAClassCompiledWithoutTheirNames() throws NoSuchMethodException {
+        Method concat = String.class.getMethod("concat", String.class);
+
+        assertThatIllegalArgumentException().isThrownBy(() -> TagReaders.prepare(concat, String.class, List.of("text={str}")))
+                .withMessageContaining("compile the class with -parameters");
+    }
+
+    private static void prepare(Method method, String... tags) {
+        TagReaders.prepare(method, Jobs.class, List.of(tags));
+    }
+
+    private static Method jobsMethod(String name) {
+        try {
+            return Jobs.class.getDeclaredMethod(name, String.class, List.class, Jobs.class);
+        } catch (NoSuchMethodException e) {
+            throw new AssertionError(e);
+        }
+    }
+
+    /** A bean with members that tags can't use. */
+    @SuppressWarnings("unused")
+    private static final class Jobs {
+        private static final int LIMIT = 10;
+
+        String find(String jobId, List<String> items, Jobs other) {
+            return jobId;
+        }
+
+        void save(String jobId, List<String> items, Jobs other) {
+        }
+
+        String cancel() {
+            return "cancelled";
+        }
+
+        void reset() {
+        }
+
+        int count(int minimum) {
+            return minimum;
+        }
+
+        private String secret() {
+            return "secret";
+        }
+    }
+}
