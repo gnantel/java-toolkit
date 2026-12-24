@@ -1,0 +1,60 @@
+package com.gerardnantel.toolkit.telemetry.tags;
+
+import static com.gerardnantel.toolkit.lang.exceptions.ExceptionUtils.asIllegalArgument;
+import static com.gerardnantel.toolkit.lang.exceptions.ExceptionUtils.newIllegalArgument;
+
+import java.lang.reflect.Method;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+
+/**
+ * Prepares the readers of a method's telemetry tags. Parsing and reflection happen here, once per method, so that calls do no lookup. The
+ * exception is a step after a value declared as {@link Object}, which is looked up during a call, once per class of value.
+ */
+public final class TagReaders {
+    private TagReaders() {
+    }
+
+    /**
+     * Prepares one reader per {@code key=value} tag, in the given order.
+     *
+     * @param method
+     *            the method the tags describe, compiled with {@code -parameters} if a tag refers to a parameter
+     * @param beanClass
+     *            the class of the instances the method is called on, which {@code this} refers to
+     * @throws IllegalArgumentException
+     *             if a tag is malformed, repeats a key or refers to something that doesn't exist
+     */
+    public static List<TagReader> prepare(Method method, Class<?> beanClass, List<String> tags) {
+        PathCompiler compiler = new PathCompiler(method, beanClass);
+        Set<String> usedKeys = new HashSet<>();
+        return tags.stream().map(tag -> prepareTag(compiler, usedKeys, method, tag)).toList();
+    }
+
+    private static TagReader prepareTag(PathCompiler compiler, Set<String> usedKeys, Method method, String tag) {
+        try {
+            TagExpression expression = TagParser.parse(tag);
+            claimKey(usedKeys, expression.key());
+            return createReader(compiler, expression, method);
+        } catch (IllegalArgumentException e) {
+            throw asIllegalArgument(e, "Invalid tag \"{}\" on {}: {}", tag, method, e.getMessage());
+        }
+    }
+
+    private static void claimKey(Set<String> usedKeys, String key) {
+        boolean isNewKey = usedKeys.add(key);
+        if (isNewKey) {
+            return;
+        }
+        throw newIllegalArgument("the key \"{}\" is already used", key);
+    }
+
+    private static TagReader createReader(PathCompiler compiler, TagExpression expression, Method method) {
+        return switch (expression.value()) {
+            case TagExpression.Literal literal ->
+                new TagReader(expression.key(), false, PathCompiler.compileLiteral(literal), method);
+            case TagExpression.TagPath path -> new TagReader(expression.key(), path.isReadAfterCall(), compiler.compile(path), method);
+        };
+    }
+}

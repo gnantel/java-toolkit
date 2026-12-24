@@ -1,0 +1,108 @@
+package com.gerardnantel.toolkit.telemetry.tags;
+
+import static com.gerardnantel.toolkit.lang.exceptions.ExceptionUtils.newIllegalArgument;
+
+import com.gerardnantel.toolkit.telemetry.tags.TagExpression.Literal;
+import com.gerardnantel.toolkit.telemetry.tags.TagExpression.TagPath;
+import com.gerardnantel.toolkit.telemetry.tags.TagExpression.Step;
+import java.lang.invoke.MethodHandle;
+import java.lang.invoke.MethodHandles;
+import java.lang.invoke.MethodType;
+import java.lang.reflect.Method;
+import java.lang.reflect.Parameter;
+import java.util.stream.IntStream;
+
+/**
+ * Turns the paths of one method's tags into method handles of type {@code (Object target, Object[] arguments, Object returnValue) Object}.
+ *
+ * <p>
+ * Steps are checked against declared types. A value declared as {@link Object}, which includes generic types, could be anything, so the
+ * steps after it are looked up during calls instead.
+ */
+final class PathCompiler {
+    private static final MethodType CALL = MethodType.methodType(Object.class, Object.class, Object[].class, Object.class);
+    private static final int TARGET = 0;
+    private static final int ARGUMENTS = 1;
+    private static final int RETURN_VALUE = 2;
+
+    private final Method method;
+    private final Class<?> beanClass;
+
+    PathCompiler(Method method, Class<?> beanClass) {
+        this.method = method;
+        this.beanClass = beanClass;
+    }
+
+    static MethodHandle compileLiteral(Literal literal) {
+        return MethodHandles.dropArguments(MethodHandles.constant(Object.class, literal.text()), 0, CALL.parameterList());
+    }
+
+    MethodHandle compile(TagPath path) {
+        Accessor pathAccessor = accessRoot(path.root());
+        boolean isOnInstance = path.root().equals(TagPath.INSTANCE);
+        for (Step step : path.steps()) {
+            pathAccessor = pathAccessor.thenUnlessNull(accessStep(pathAccessor.valueType(), step, isOnInstance));
+            isOnInstance = false;
+        }
+        return pathAccessor.handle();
+    }
+
+    private Accessor accessRoot(String root) {
+        return switch (root) {
+            case TagPath.INSTANCE -> new Accessor(selectFromCall(TARGET), beanClass);
+            case TagPath.RETURN_VALUE -> accessReturnValue();
+            default -> accessParameter(root);
+        };
+    }
+
+    private Accessor accessReturnValue() {
+        if (method.getReturnType() == void.class) {
+            throw newIllegalArgument("the method returns nothing");
+        }
+        return new Accessor(selectFromCall(RETURN_VALUE), method.getReturnType());
+    }
+
+    private Accessor accessParameter(String name) {
+        int index = indexOfParameter(name);
+        MethodHandle elementGetter = MethodHandles.arrayElementGetter(Object[].class);
+        MethodHandle argumentGetter = MethodHandles.insertArguments(elementGetter, 1, index);
+        return new Accessor(
+                MethodHandles.filterReturnValue(selectFromCall(ARGUMENTS), argumentGetter),
+                method.getParameterTypes()[index]
+        );
+    }
+
+    private int indexOfParameter(String name) {
+        Parameter[] parameters = method.getParameters();
+        return IntStream.range(0, parameters.length)
+                .filter(index -> requireNamed(parameters[index]).getName().equals(name))
+                .findFirst()
+                .orElseThrow(() -> newIllegalArgument("the method has no parameter {}", name));
+    }
+
+    private static Parameter requireNamed(Parameter parameter) {
+        if (parameter.isNamePresent()) {
+            return parameter;
+        }
+        throw newIllegalArgument("the parameter names are unknown, compile the class with -parameters");
+    }
+
+    private static Accessor accessStep(Class<?> type, Step step, boolean isOnInstance) {
+        if (type == Object.class) {
+            return RuntimeStep.accessor(step);
+        }
+        return StepAccessors.find(type, step, isOnInstance)
+                .orElseThrow(() -> newIllegalArgument("{} has no {}", type.getName(), describe(step)));
+    }
+
+    private static String describe(Step step) {
+        return step.isCall()
+                ? "accessible method " + step + " that takes no parameters and returns a value"
+                : "readable property " + step;
+    }
+
+    private static MethodHandle selectFromCall(int position) {
+        MethodHandle identity = MethodHandles.identity(CALL.parameterType(position));
+        return MethodHandles.permuteArguments(identity, CALL.changeReturnType(CALL.parameterType(position)), position);
+    }
+}
