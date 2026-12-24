@@ -14,7 +14,7 @@ record TagExpression(String key, Value value) {
     }
 
     /** A value read from the call: a parameter, {@code this} or {@code return}, followed by the steps that lead to the value. */
-    record Path(String root, List<Step> steps, boolean isReadAfterCall) implements Value {
+    record TagPath(String root, List<Step> steps, boolean isReadAfterCall) implements Value {
         static final String INSTANCE = "this";
         static final String RETURN_VALUE = "return";
     }

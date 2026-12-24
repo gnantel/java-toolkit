@@ -54,7 +54,7 @@ public final class TagReaders {
         return switch (expression.value()) {
             case TagExpression.Literal literal ->
                 new TagReader(expression.key(), false, PathCompiler.compileLiteral(literal), method);
-            case TagExpression.Path path -> new TagReader(expression.key(), path.isReadAfterCall(), compiler.compile(path), method);
+            case TagExpression.TagPath path -> new TagReader(expression.key(), path.isReadAfterCall(), compiler.compile(path), method);
         };
     }
 }

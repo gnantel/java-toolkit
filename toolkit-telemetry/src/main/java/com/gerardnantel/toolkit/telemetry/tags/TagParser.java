@@ -9,7 +9,7 @@ import static org.apache.commons.lang3.StringUtils.substringAfter;
 import static org.apache.commons.lang3.StringUtils.substringBefore;
 
 import com.gerardnantel.toolkit.telemetry.tags.TagExpression.Literal;
-import com.gerardnantel.toolkit.telemetry.tags.TagExpression.Path;
+import com.gerardnantel.toolkit.telemetry.tags.TagExpression.TagPath;
 import com.gerardnantel.toolkit.telemetry.tags.TagExpression.Step;
 import com.gerardnantel.toolkit.telemetry.tags.TagExpression.Value;
 import java.util.Arrays;
@@ -20,9 +20,9 @@ import java.util.regex.Pattern;
 /** Parses {@code key=value} tags, where a value in braces is a path such as <code>{+this.config.retries}</code>. */
 final class TagParser {
     private static final String CALL_SUFFIX = "()";
-    private static final String NAME = "\\p{javaJavaIdentifierStart}\\p{javaJavaIdentifierPart}*";
-    private static final Pattern PATH = Pattern.compile(
-            "\\{(?<timing>[+-]?)(?<root>" + NAME + ")(?<steps>(?:\\." + NAME + "(?:\\(\\))?)*)}"
+    private static final String NAME_REGEX = "\\p{javaJavaIdentifierStart}\\p{javaJavaIdentifierPart}*";
+    private static final Pattern PATH_PATTERN = Pattern.compile(
+            "\\{(?<timing>[+-]?)(?<root>" + NAME_REGEX + ")(?<steps>(?:\\." + NAME_REGEX + "(?:\\(\\))?)*)}"
     );
 
     private TagParser() {
@@ -50,8 +50,8 @@ final class TagParser {
         return new Literal(value);
     }
 
-    private static Path parsePath(String value) {
-        Matcher matcher = PATH.matcher(value);
+    private static TagPath parsePath(String value) {
+        Matcher matcher = PATH_PATTERN.matcher(value);
         if (matcher.matches()) {
             return createPath(matcher.group("timing"), matcher.group("root"), matcher.group("steps"));
         }
@@ -60,12 +60,12 @@ final class TagParser {
         );
     }
 
-    private static Path createPath(String timing, String root, String steps) {
-        boolean isReturnValue = root.equals(Path.RETURN_VALUE);
+    private static TagPath createPath(String timing, String root, String steps) {
+        boolean isReturnValue = root.equals(TagPath.RETURN_VALUE);
         if (isReturnValue && timing.equals("-")) {
             throw newIllegalArgument("the return value can't be read before the call");
         }
-        return new Path(root, parseSteps(steps), isReturnValue || timing.equals("+"));
+        return new TagPath(root, parseSteps(steps), isReturnValue || timing.equals("+"));
     }
 
     private static List<Step> parseSteps(String steps) {

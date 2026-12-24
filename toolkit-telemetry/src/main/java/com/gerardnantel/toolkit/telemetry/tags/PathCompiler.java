@@ -3,7 +3,7 @@ package com.gerardnantel.toolkit.telemetry.tags;
 import static com.gerardnantel.toolkit.lang.exceptions.ExceptionUtils.newIllegalArgument;
 
 import com.gerardnantel.toolkit.telemetry.tags.TagExpression.Literal;
-import com.gerardnantel.toolkit.telemetry.tags.TagExpression.Path;
+import com.gerardnantel.toolkit.telemetry.tags.TagExpression.TagPath;
 import com.gerardnantel.toolkit.telemetry.tags.TagExpression.Step;
 import java.lang.invoke.MethodHandle;
 import java.lang.invoke.MethodHandles;
@@ -37,9 +37,9 @@ final class PathCompiler {
         return MethodHandles.dropArguments(MethodHandles.constant(Object.class, literal.text()), 0, CALL.parameterList());
     }
 
-    MethodHandle compile(Path path) {
+    MethodHandle compile(TagPath path) {
         Accessor pathAccessor = accessRoot(path.root());
-        boolean isOnInstance = path.root().equals(Path.INSTANCE);
+        boolean isOnInstance = path.root().equals(TagPath.INSTANCE);
         for (Step step : path.steps()) {
             pathAccessor = pathAccessor.thenUnlessNull(accessStep(pathAccessor.valueType(), step, isOnInstance));
             isOnInstance = false;
@@ -49,8 +49,8 @@ final class PathCompiler {
 
     private Accessor accessRoot(String root) {
         return switch (root) {
-            case Path.INSTANCE -> new Accessor(selectFromCall(TARGET), beanClass);
-            case Path.RETURN_VALUE -> accessReturnValue();
+            case TagPath.INSTANCE -> new Accessor(selectFromCall(TARGET), beanClass);
+            case TagPath.RETURN_VALUE -> accessReturnValue();
             default -> accessParameter(root);
         };
     }
