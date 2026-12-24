@@ -2,6 +2,31 @@
 
 Telemetry for Spring beans, with tags whose values come from the call itself.
 
+## `@Counted`
+
+Counts the calls of a bean's method in a Micrometer counter:
+
+```java
+@Counted(value = "training.jobs", tags = {"status={return.status}", "region=eu"})
+public TrainingResult train(String jobId, TrainingConfig config) { ... }
+```
+
+In a Spring Boot application with a `MeterRegistry`, such as one with Actuator, adding the
+dependency is enough. Without a registry the annotation does nothing.
+
+- Each call that returns or throws counts once. The tag `error` is always there: `true` when
+  the method threw, `false` otherwise.
+- A tag without a value is recorded as `none`, because Prometheus needs the same tag keys on
+  every series of a metric. For the same reason, methods that share a counter name must have
+  the same tag keys.
+- **Don't use tags with many different values, such as IDs.** Every distinct value creates
+  another time series, which costs memory in the application and in the metrics backend.
+- Put it on the method of the bean's class, not on that of an interface. Only calls through the
+  Spring proxy count, so a bean calling its own method doesn't.
+- A mistake in the annotation stops the application from starting. So does annotating a private,
+  static or final method, which a proxy can't intercept.
+- A call that can't be recorded is logged and carries on.
+
 ## Tag syntax
 
 A tag is `key=value`, split at the first `=`. A value without braces is used as it is.

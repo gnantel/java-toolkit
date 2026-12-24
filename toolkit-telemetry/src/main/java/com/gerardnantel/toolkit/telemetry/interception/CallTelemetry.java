@@ -1,0 +1,23 @@
+package com.gerardnantel.toolkit.telemetry.interception;
+
+import java.lang.annotation.Annotation;
+import java.util.List;
+import java.util.Set;
+
+/** What a telemetry annotation asks for: the tags to read from each call of an annotated method, and how to record the call. */
+public interface CallTelemetry<A extends Annotation> {
+
+    /** The annotation that marks the methods. */
+    Class<A> annotationType();
+
+    /** The annotation's {@code key=value} tags. */
+    List<String> tagsOf(A annotation);
+
+    /**
+     * Creates the recorder of one annotated method. It is called once per method, when the first bean with that method is created.
+     *
+     * @throws IllegalArgumentException
+     *             if the annotation is invalid, which stops the bean from being created
+     */
+    CallRecorder createRecorder(A annotation, Set<String> tagKeys);
+}
