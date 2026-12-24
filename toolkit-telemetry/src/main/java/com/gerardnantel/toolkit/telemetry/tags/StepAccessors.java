@@ -10,6 +10,7 @@ import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
 import java.lang.reflect.RecordComponent;
 import java.util.Arrays;
+import java.util.Comparator;
 import java.util.Map;
 import java.util.Optional;
 import java.util.stream.Stream;
@@ -19,8 +20,14 @@ import org.apache.commons.lang3.ClassUtils;
 /**
  * Finds what a path step reads on a class. The JDK doesn't open its classes to reflection, so members that can't be accessed are passed
  * over, for example the {@code size()} of a private list class for that of {@link java.util.List}.
+ *
+ * <p>
+ * A class can have several declarations of one method with different return types, such as the bridge methods the compiler generates and
+ * those of its interfaces. They all run the same code, but the next step needs the most specific return type.
  */
 final class StepAccessors {
+    private static final Comparator<Method> MOST_SPECIFIC_FIRST = Comparator.comparing(Method::isBridge)
+            .thenComparing(method -> method.getDeclaringClass().isInterface());
     private static final MethodHandle MAP_GET = KnownMethods.findVirtual(Map.class, "get", Object.class, Object.class);
 
     private StepAccessors() {
@@ -42,6 +49,7 @@ final class StepAccessors {
         return lineage(type)
                 .flatMap(ancestor -> declaredMethod(ancestor, name))
                 .filter(method -> isReadable(method, canCallPrivateMethods))
+                .sorted(MOST_SPECIFIC_FIRST)
                 .flatMap(method -> accessMethod(method).stream())
                 .findFirst();
     }
