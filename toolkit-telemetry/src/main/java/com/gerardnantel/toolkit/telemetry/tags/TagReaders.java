@@ -10,7 +10,8 @@ import java.util.Set;
 
 /**
  * Prepares the readers of a method's telemetry tags. Parsing and reflection happen here, once per method, so that calls do no lookup. The
- * exception is a step after a value declared as {@link Object}, which is looked up during a call, once per class of value.
+ * exception is a step after a value that is only known to be an {@link Object}, such as an element of a raw list, which is looked up during
+ * a call, once per class of value.
  */
 public final class TagReaders {
     private TagReaders() {

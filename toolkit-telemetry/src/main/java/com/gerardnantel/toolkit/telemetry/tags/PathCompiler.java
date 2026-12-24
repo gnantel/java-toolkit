@@ -1,6 +1,7 @@
 package com.gerardnantel.toolkit.telemetry.tags;
 
 import static com.gerardnantel.toolkit.lang.exceptions.ExceptionUtils.newIllegalArgument;
+import static java.util.stream.Collectors.joining;
 
 import com.gerardnantel.toolkit.telemetry.tags.TagExpression.Literal;
 import com.gerardnantel.toolkit.telemetry.tags.TagExpression.TagPath;
@@ -10,14 +11,15 @@ import java.lang.invoke.MethodHandles;
 import java.lang.invoke.MethodType;
 import java.lang.reflect.Method;
 import java.lang.reflect.Parameter;
+import java.lang.reflect.Type;
 import java.util.stream.IntStream;
 
 /**
  * Turns the paths of one method's tags into method handles of type {@code (Object target, Object[] arguments, Object returnValue) Object}.
  *
  * <p>
- * Steps are checked against declared types. A value declared as {@link Object}, which includes generic types, could be anything, so the
- * steps after it are looked up during calls instead.
+ * Steps are checked against declared types, including their type arguments. A value that is only known to be an {@link Object} could be
+ * anything, so the step after it is looked up during calls instead.
  */
 final class PathCompiler {
     private static final MethodType CALL = MethodType.methodType(Object.class, Object.class, Object[].class, Object.class);
@@ -59,7 +61,11 @@ final class PathCompiler {
         if (method.getReturnType() == void.class) {
             throw newIllegalArgument("the method returns nothing");
         }
-        return new Accessor(selectFromCall(RETURN_VALUE), method.getReturnType());
+        return new Accessor(selectFromCall(RETURN_VALUE), resolveOnBean(method.getGenericReturnType()));
+    }
+
+    private Type resolveOnBean(Type typeInMethod) {
+        return DeclaredTypes.resolve(typeInMethod, beanClass, method.getDeclaringClass());
     }
 
     private Accessor accessParameter(String name) {
@@ -68,7 +74,7 @@ final class PathCompiler {
         MethodHandle argumentGetter = MethodHandles.insertArguments(elementGetter, 1, index);
         return new Accessor(
                 MethodHandles.filterReturnValue(selectFromCall(ARGUMENTS), argumentGetter),
-                method.getParameterTypes()[index]
+                resolveOnBean(method.getGenericParameterTypes()[index])
         );
     }
 
@@ -87,12 +93,16 @@ final class PathCompiler {
         throw newIllegalArgument("the parameter names are unknown, compile the class with -parameters");
     }
 
-    private static Accessor accessStep(Class<?> type, Step step, boolean isOnInstance) {
+    private static Accessor accessStep(Type type, Step step, boolean isOnInstance) {
         if (type == Object.class) {
             return RuntimeStep.accessor(step);
         }
         return StepAccessors.find(type, step, isOnInstance)
-                .orElseThrow(() -> newIllegalArgument("{} has no {}", type.getName(), describe(step)));
+                .orElseThrow(() -> newIllegalArgument("{} has no {}", describe(type), describe(step)));
+    }
+
+    private static String describe(Type type) {
+        return DeclaredTypes.knownTypesOf(type).stream().map(Type::getTypeName).collect(joining(" & "));
     }
 
     private static String describe(Step step) {

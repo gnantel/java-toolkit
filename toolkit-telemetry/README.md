@@ -32,7 +32,9 @@ Tags are checked when they are prepared, and a mistake such as an unknown parame
 
 - Parameter names are only available in classes compiled with `-parameters`, which Spring
   Boot's parent POM turns on.
-- Checks use declared types. Where the declared type is `Object`, or generic such as the elements of a
-  list, the rest of the path is looked up during the call, once per class of value.
+- Checks use declared types, type arguments included: an element of a `List<Job>` or of a
+  `List<? extends Job>` is checked as a `Job`, so a member that only a subclass has is a mistake.
+- A type that isn't known, such as `Object` or an element of a raw list, can't be checked. The next step
+  of the path is looked up during the call instead, once per class of value.
 
 A value that can't be read during a call is logged and left out. It never makes the call fail.
