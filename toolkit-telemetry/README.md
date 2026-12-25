@@ -16,8 +16,10 @@ dependency is enough. Without a registry the annotation does nothing.
 
 - Each call that returns or throws counts once. The tag `error` is always there: `true` when
   the method threw, `false` otherwise.
-- Without a name, the counter is named after the method: `train_model_total` for `trainModel`.
+- Without a name, the counter is named after the method: `train_model` for `trainModel`.
   Methods with the same name share that counter, even in different classes.
+- Separate the parts of a name with dots and leave out `_total`: Prometheus shows
+  `training.jobs` as `training_jobs_total`.
 - A tag without a value is recorded as `none`, because Prometheus needs the same tag keys on
   every series of a metric. For the same reason, methods that share a counter should have the
   same tag keys. Otherwise, give each its own name.

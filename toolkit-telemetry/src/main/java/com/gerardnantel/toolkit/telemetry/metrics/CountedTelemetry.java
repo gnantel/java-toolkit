@@ -52,7 +52,7 @@ final class CountedTelemetry implements CallTelemetry<Counted> {
 
     private static String defaultName(Method method) {
         String snakeCaseName = String.join("_", splitByCharacterTypeCamelCase(method.getName())).replaceAll("_+", "_");
-        return snakeCaseName.toLowerCase(Locale.ROOT) + "_total";
+        return snakeCaseName.toLowerCase(Locale.ROOT);
     }
 
     private static Tags meterTags(CompletedCall call) {

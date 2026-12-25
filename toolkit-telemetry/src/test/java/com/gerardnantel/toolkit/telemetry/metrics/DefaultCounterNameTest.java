@@ -22,11 +22,11 @@ class DefaultCounterNameTest {
             assertThat(context.getBean(MeterRegistry.class).getMeters()).extracting(Meter::getId)
                     .extracting(Meter.Id::getName)
                     .containsExactlyInAnyOrder(
-                            "train_total",
-                            "train_model_total",
-                            "load_http_config_total",
-                            "old_style_total",
-                            "blank_total"
+                            "train",
+                            "train_model",
+                            "load_http_config",
+                            "old_style",
+                            "blank"
                     );
         });
     }

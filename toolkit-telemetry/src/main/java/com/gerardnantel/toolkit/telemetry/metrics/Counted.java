@@ -19,8 +19,8 @@ import java.lang.annotation.Target;
 public @interface Counted {
 
     /**
-     * The counter's name. Without one, it is the method's name in snake case followed by {@code _total}, such as {@code train_model_total}
-     * for {@code trainModel}.
+     * The counter's name. Without one, it is the method's name in snake case, such as {@code train_model} for {@code trainModel}. Leave out
+     * the suffix {@code _total}, which Micrometer adds for Prometheus.
      */
     String value() default "";
 
