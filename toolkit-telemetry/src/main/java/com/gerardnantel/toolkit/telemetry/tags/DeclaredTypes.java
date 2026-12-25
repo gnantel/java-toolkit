@@ -29,6 +29,10 @@ import org.apache.commons.lang3.reflect.TypeUtils;
  * doesn't replace every variable: it keeps variables that have no argument, ignores their bounds, and in some versions never returns for a
  * class that refers to itself, such as {@code Node<T>} with a {@code Node<T> next}. Inside its own bound, as in {@code T extends Chain<T>},
  * a type variable only has its argument, or is unknown without one.
+ *
+ * <p>
+ * A type argument says what is known about a value that is read, whether it was declared as a wildcard or not. Types are therefore compared
+ * as if every argument were one: a {@code List<Job>} is more specific than a {@code List<Object>}.
  */
 final class DeclaredTypes {
     private DeclaredTypes() {
@@ -143,5 +147,21 @@ final class DeclaredTypes {
         Map<TypeVariable<?>, Type> extendedArguments = new HashMap<>(typeArguments);
         IntStream.range(0, parameters.length).forEach(index -> extendedArguments.put(parameters[index], arguments[index]));
         return resolveAll(parameters, extendedArguments, enclosingVariables).toArray(Type[]::new);
+    }
+
+    static boolean isAtLeastAsSpecific(Type type, Type other) {
+        return knownTypesOf(other).stream()
+                .allMatch(otherBound -> knownTypesOf(type).stream().anyMatch(bound -> satisfiesBound(bound, otherBound)));
+    }
+
+    private static boolean satisfiesBound(Type type, Type bound) {
+        Class<?> boundClass = rawClass(bound);
+        return boundClass.isAssignableFrom(rawClass(type)) && hasArgumentsAtLeastAsSpecific(type, bound, boundClass);
+    }
+
+    private static boolean hasArgumentsAtLeastAsSpecific(Type type, Type bound, Class<?> boundClass) {
+        return typeArguments(bound, boundClass).entrySet()
+                .stream()
+                .allMatch(argument -> isAtLeastAsSpecific(resolve(argument.getKey(), type, boundClass), argument.getValue()));
     }
 }

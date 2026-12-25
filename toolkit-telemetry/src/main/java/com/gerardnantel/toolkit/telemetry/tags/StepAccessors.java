@@ -43,6 +43,7 @@ final class StepAccessors {
         return findNarrowest(type, knownType -> findMapKey(knownType, step.name()))
                 .or(() -> findNarrowest(type, knownType -> findRecordComponent(knownType, step.name())))
                 .or(() -> findNarrowest(type, knownType -> findGetter(knownType, step.name(), canCallPrivateMethods)))
+                .or(() -> findNarrowest(type, knownType -> findBooleanGetter(knownType, step.name(), canCallPrivateMethods)))
                 .or(() -> findNarrowest(type, knownType -> findField(knownType, step.name())));
     }
 
@@ -147,8 +148,11 @@ final class StepAccessors {
     }
 
     private static Optional<Accessor> findGetter(Type type, String name, boolean canCallPrivateMethods) {
-        return findMethod(type, "get" + capitalize(name), canCallPrivateMethods)
-                .or(() -> findMethod(type, "is" + capitalize(name), canCallPrivateMethods).filter(StepAccessors::isBoolean));
+        return findMethod(type, "get" + capitalize(name), canCallPrivateMethods);
+    }
+
+    private static Optional<Accessor> findBooleanGetter(Type type, String name, boolean canCallPrivateMethods) {
+        return findMethod(type, "is" + capitalize(name), canCallPrivateMethods).filter(StepAccessors::isBoolean);
     }
 
     private static boolean isBoolean(Accessor accessor) {

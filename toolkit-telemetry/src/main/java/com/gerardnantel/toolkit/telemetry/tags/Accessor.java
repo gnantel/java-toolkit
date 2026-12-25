@@ -6,7 +6,6 @@ import java.lang.invoke.MethodType;
 import java.lang.reflect.Type;
 import java.util.Objects;
 import org.apache.commons.lang3.ClassUtils;
-import org.apache.commons.lang3.reflect.TypeUtils;
 
 /** Reads a value as an {@link Object}, and knows the type the value is declared with, as {@link DeclaredTypes} resolves it. */
 record Accessor(MethodHandle handle, Type valueType) {
@@ -25,6 +24,6 @@ record Accessor(MethodHandle handle, Type valueType) {
     }
 
     Accessor orNarrower(Accessor other) {
-        return TypeUtils.isAssignable(other.valueType(), valueType) ? other : this;
+        return DeclaredTypes.isAtLeastAsSpecific(other.valueType(), valueType) ? other : this;
     }
 }
