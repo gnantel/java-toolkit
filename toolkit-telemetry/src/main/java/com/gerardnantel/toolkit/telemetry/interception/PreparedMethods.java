@@ -6,6 +6,7 @@ import static java.util.stream.Collectors.toSet;
 import static java.util.stream.Collectors.toUnmodifiableMap;
 import static org.apache.commons.lang3.ObjectUtils.isNotEmpty;
 
+import com.gerardnantel.toolkit.telemetry.tags.ReturnedStage;
 import com.gerardnantel.toolkit.telemetry.tags.TagReader;
 import com.gerardnantel.toolkit.telemetry.tags.TagReaders;
 import java.lang.annotation.Annotation;
@@ -68,7 +69,7 @@ final class PreparedMethods<A extends Annotation> {
 
     private PreparedMethod prepare(A annotation, Method method, Class<?> beanClass) {
         requireInterceptable(annotation, method);
-        boolean isStageAwaited = telemetry.awaitsCompletion() && TagReaders.returnsStage(method, beanClass);
+        boolean isStageAwaited = telemetry.awaitsCompletion() && ReturnedStage.isReturnedBy(method, beanClass);
         List<TagReader> tagReaders = prepareTags(telemetry.tagsOf(annotation), method, beanClass, isStageAwaited);
         MethodRecorder methodRecorder = createRecorder(annotation, method, beanClass, tagReaders);
         return new PreparedMethod(method, methodRecorder, isStageAwaited, tagReaders);

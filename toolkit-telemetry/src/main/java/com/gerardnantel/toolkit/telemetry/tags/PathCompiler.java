@@ -12,7 +12,6 @@ import java.lang.invoke.MethodType;
 import java.lang.reflect.Method;
 import java.lang.reflect.Parameter;
 import java.lang.reflect.Type;
-import java.util.concurrent.CompletionStage;
 import java.util.stream.IntStream;
 
 /**
@@ -28,7 +27,6 @@ final class PathCompiler {
     private static final int TARGET = 0;
     private static final int ARGUMENTS = 1;
     private static final int RETURN_VALUE = 2;
-    private static final Type STAGE_VALUE_TYPE = CompletionStage.class.getTypeParameters()[0];
 
     private final Method method;
     private final Class<?> beanClass;
@@ -66,16 +64,8 @@ final class PathCompiler {
         if (method.getReturnType() == void.class) {
             throw newIllegalArgument("the method returns nothing");
         }
-        Type returnType = resolveOnBean(method.getGenericReturnType());
-        return new Accessor(selectFromCall(RETURN_VALUE), isStageAwaited ? stageValueType(returnType) : returnType);
-    }
-
-    private Type resolveOnBean(Type typeInMethod) {
-        return DeclaredTypes.resolve(typeInMethod, beanClass, method.getDeclaringClass());
-    }
-
-    private static Type stageValueType(Type stageType) {
-        return DeclaredTypes.resolve(STAGE_VALUE_TYPE, stageType, CompletionStage.class);
+        Type returnType = DeclaredTypes.resolveOnBean(method.getGenericReturnType(), method, beanClass);
+        return new Accessor(selectFromCall(RETURN_VALUE), isStageAwaited ? ReturnedStage.valueType(returnType) : returnType);
     }
 
     private Accessor accessParameter(String name) {
@@ -84,7 +74,7 @@ final class PathCompiler {
         MethodHandle argumentGetter = MethodHandles.insertArguments(elementGetter, 1, index);
         return new Accessor(
                 MethodHandles.filterReturnValue(selectFromCall(ARGUMENTS), argumentGetter),
-                resolveOnBean(method.getGenericParameterTypes()[index])
+                DeclaredTypes.resolveOnBean(method.getGenericParameterTypes()[index], method, beanClass)
         );
     }
 
