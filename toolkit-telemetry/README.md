@@ -36,6 +36,32 @@ dependency is enough. Without a registry the annotation does nothing.
 - A mistake in the annotation stops the application from starting. So does annotating a private,
   static or final method, which a proxy can't intercept.
 - A call that can't be recorded is logged and carries on.
+- It can't be combined with [`@Timed`](#timed) on the same method, which stops the application
+  from starting. `@Timed` already counts the calls and the failures, so keep that one.
+
+## `@Timed`
+
+Records how long each call of a bean's method takes, in a Micrometer timer:
+
+```java
+@Timed(value = "training.duration", tags = {"status={return.status}", "region=eu"})
+public TrainingResult train(String jobId, TrainingConfig config) { ... }
+```
+
+Its tags, including `error`, its names and its limits are those of [`@Counted`](#counted), except
+for the following:
+
+- It already counts calls and failures, so it **can't be combined with `@Counted`** on the same
+  method: that stops the application from starting. A class can use each on different methods.
+- Prometheus shows `training.duration` as `training_duration_seconds_count` (the number of
+  calls), `_sum` (the total time) and `_max` (the longest recent call). Leave the unit out of the
+  name. With the tag `error="true"`, `_count` is the number of failures.
+- Without a name, the timer is named after the method, with a suffix: `train_model_duration` for
+  `trainModel`. Micrometer rejects a timer and a counter with the same name, so keep explicit
+  names apart too.
+- Reading the tags is not part of the time, but a transaction around the method is.
+- Histograms and percentiles are configured with Spring Boot's
+  `management.metrics.distribution` properties.
 
 ## `@MetricNamespace`
 
@@ -53,7 +79,7 @@ public class TrainingService {
 ```
 
 It is optional, but **recommended for every class that relies on default names**. Without it,
-methods of the same name in unrelated classes silently count into the same metric.
+methods of the same name in unrelated classes silently record into the same metric.
 
 - The namespace applies to default and explicit names alike, so don't repeat it in the name.
 - Subclasses inherit it and can set their own. The namespace is that of the bean's class, also
@@ -84,7 +110,7 @@ the annotation does nothing.
 - Tags become attributes of the span. Values such as IDs are fine here, unlike in metrics. A tag
   without a value is left off the span.
 - An exception that the method throws is recorded on the span and marks it as an error.
-- With `@Counted` on the same method, the call is counted inside its span.
+- With `@Counted` or `@Timed` on the same method, the call is recorded inside its span.
 - The span ends when the method returns, even if work that it started goes on in another thread.
 - Like `@Counted`, it belongs on the method of the bean's class, only sees calls through the Spring
   proxy, and stops the application from starting when the annotation has a mistake or a proxy can't

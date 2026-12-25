@@ -15,7 +15,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
 /** Tests that the dependency and a meter registry are all that an application needs. */
-class CountedAutoConfigurationTest {
+class MetricsAutoConfigurationTest {
 
     @Test
     void countsWithTheRegistryThatSpringBootConfigures() {
@@ -44,7 +44,7 @@ class CountedAutoConfigurationTest {
 
     @Test
     void countsWhenSpringBootDoesNotSetUpProxies() {
-        CountedContext.withRegistry().withPropertyValues("spring.aop.auto=false").withBean(Greeter.class).run(context -> {
+        MetricsContext.withRegistry().withPropertyValues("spring.aop.auto=false").withBean(Greeter.class).run(context -> {
             context.getBean(Greeter.class).greet();
 
             assertThat(RecordedCounts.ofJobs(context.getBean(MeterRegistry.class))).containsOnly(Map.entry("jobs{error=false}", 1));
@@ -54,7 +54,7 @@ class CountedAutoConfigurationTest {
     @ParameterizedTest
     @ValueSource(booleans = {true, false})
     void followsSpringBootsProxySettingWhenSpringBootDoesNotSetUpProxies(boolean isClassProxied) {
-        CountedContext.withRegistry()
+        MetricsContext.withRegistry()
                 .withPropertyValues("spring.aop.auto=false", "spring.aop.proxy-target-class=" + isClassProxied)
                 .withBean("task", Task.class)
                 .run(context -> assertThat(AopUtils.isCglibProxy(context.getBean("task"))).isEqualTo(isClassProxied));
@@ -70,7 +70,7 @@ class CountedAutoConfigurationTest {
 
     @Test
     void doesNothingWithoutARegistry() {
-        CountedContext.withoutRegistry().withBean(Greeter.class).run(context -> {
+        MetricsContext.withoutRegistry().withBean(Greeter.class).run(context -> {
             Greeter greeter = context.getBean(Greeter.class);
 
             assertThat(greeter.greet()).isEqualTo("Hello");

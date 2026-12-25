@@ -45,7 +45,7 @@ class CountedFailureTest {
 
     @Test
     void countsACallWhoseTagCannotBeRead() {
-        CountedContext.withRegistry().withBean(Greeter.class).run(context -> {
+        MetricsContext.withRegistry().withBean(Greeter.class).run(context -> {
             assertThat(context.getBean(Greeter.class).greet("ada")).isEqualTo("Hello ada");
             assertThat(RecordedCounts.ofJobs(context.getBean(MeterRegistry.class)))
                     .containsOnly(Map.entry("jobs{error=false, mood=none}", 1));
@@ -54,7 +54,7 @@ class CountedFailureTest {
 
     @Test
     void returnsTheResultOfCallsThatCannotBeRecordedAndWarnsOnce() {
-        CountedContext.withoutRegistry().withBean(BrokenRegistry.class).withBean(Greeter.class).run(context -> {
+        MetricsContext.withoutRegistry().withBean(BrokenRegistry.class).withBean(Greeter.class).run(context -> {
             Greeter greeter = context.getBean(Greeter.class);
 
             assertThat(greeter.greet("ada")).isEqualTo("Hello ada");
@@ -68,7 +68,7 @@ class CountedFailureTest {
     void rethrowsTheExceptionOfACallThatCannotBeRecorded() {
         IllegalStateException failure = new IllegalStateException("method failed");
 
-        CountedContext.withoutRegistry()
+        MetricsContext.withoutRegistry()
                 .withBean(BrokenRegistry.class)
                 .withBean(Greeter.class)
                 .run(context -> {

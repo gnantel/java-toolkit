@@ -19,7 +19,7 @@ class CountedTransactionTest {
 
     @Test
     void countsAFailedCommitAsAnError() {
-        CountedContext.withRegistry()
+        MetricsContext.withRegistry()
                 .withUserConfiguration(Transactions.class)
                 .withBean(FailingCommits.class)
                 .withBean(Orders.class)

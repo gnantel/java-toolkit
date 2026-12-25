@@ -15,7 +15,7 @@ class MetricNameFormatTest {
 
     @Test
     void acceptsSeveralPartsInTheNamespaceAndTheName() {
-        CountedContext.withRegistry().withBean(DottedNames.class).run(context -> {
+        MetricsContext.withRegistry().withBean(DottedNames.class).run(context -> {
             context.getBean(DottedNames.class).train();
 
             assertThat(context.getBean(MeterRegistry.class).get("app.training.jobs_v2.done").counter().count()).isEqualTo(1);
@@ -33,7 +33,7 @@ class MetricNameFormatTest {
     @ParameterizedTest
     @MethodSource("beansWithAnInvalidName")
     void rejectsAnInvalidName(Class<?> beanClass, String invalidName) {
-        CountedContext.withRegistry()
+        MetricsContext.withRegistry()
                 .withBean(beanClass)
                 .run(
                         context -> assertThat(context).getFailure()

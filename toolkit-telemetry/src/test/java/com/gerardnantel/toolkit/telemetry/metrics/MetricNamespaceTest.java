@@ -108,7 +108,7 @@ class MetricNamespaceTest {
     }
 
     private ApplicationContextRunner contextWith(Class<?>... beanClasses) {
-        ApplicationContextRunner contextRunner = CountedContext.withRegistry()
+        ApplicationContextRunner contextRunner = MetricsContext.withRegistry()
                 .withPropertyValues("spring.aop.proxy-target-class=" + isClassProxied);
         for (Class<?> beanClass : List.of(beanClasses)) {
             contextRunner = contextRunner.withBean(beanClass.getSimpleName(), beanClass);
