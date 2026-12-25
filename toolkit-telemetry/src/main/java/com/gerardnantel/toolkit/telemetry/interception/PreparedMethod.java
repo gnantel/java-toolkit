@@ -4,6 +4,7 @@ import com.gerardnantel.toolkit.telemetry.tags.TagReader;
 import java.lang.reflect.Method;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -18,14 +19,14 @@ final class PreparedMethod {
     private static final Logger LOGGER = LogManager.getLogger(PreparedMethod.class);
 
     private final Method method;
-    private final CallRecorder recorder;
+    private final MethodRecorder methodRecorder;
     private final List<TagReader> readersBeforeCall;
     private final List<TagReader> readersAfterCall;
     private final AtomicBoolean hasWarned = new AtomicBoolean();
 
-    PreparedMethod(Method method, CallRecorder recorder, List<TagReader> tagReaders) {
+    PreparedMethod(Method method, MethodRecorder methodRecorder, List<TagReader> tagReaders) {
         this.method = method;
-        this.recorder = recorder;
+        this.methodRecorder = methodRecorder;
         Map<Boolean, List<TagReader>> readersByTiming = tagReaders.stream()
                 .collect(Collectors.partitioningBy(TagReader::isReadAfterCall));
         this.readersBeforeCall = readersByTiming.get(false);
@@ -37,28 +38,39 @@ final class PreparedMethod {
         @Nullable
         Object[] arguments = invocation.getArguments();
         List<CallTag> tagsBeforeCall = CallTag.readAll(readersBeforeCall, target, arguments, null);
+        CallRecorder callRecorder = startRecording();
         Object returnValue;
         try {
             returnValue = invocation.proceed();
         } catch (Throwable failure) {
-            record(tagsBeforeCall, CallTag.readAll(readersAfterCall, target, arguments, null), true);
+            record(callRecorder, tagsBeforeCall, CallTag.readAll(readersAfterCall, target, arguments, null), Optional.of(failure));
             throw failure;
         }
-        record(tagsBeforeCall, CallTag.readAll(readersAfterCall, target, arguments, returnValue), false);
+        record(callRecorder, tagsBeforeCall, CallTag.readAll(readersAfterCall, target, arguments, returnValue), Optional.empty());
         return returnValue;
     }
 
-    private void record(List<CallTag> tagsBeforeCall, List<CallTag> tagsAfterCall, boolean hasFailed) {
+    private CallRecorder startRecording() {
         try {
-            List<CallTag> tags = Stream.concat(tagsBeforeCall.stream(), tagsAfterCall.stream()).toList();
-            recorder.record(new CompletedCall(tags, hasFailed));
+            return methodRecorder.start();
         } catch (Throwable e) {
             logFailure(e);
+            return call -> {
+            };
         }
     }
 
     private void logFailure(Throwable failure) {
         Level level = hasWarned.getAndSet(true) ? Level.DEBUG : Level.WARN;
         LOGGER.log(level, "Cannot record a call of {}", method, failure);
+    }
+
+    private void record(CallRecorder callRecorder, List<CallTag> tagsBeforeCall, List<CallTag> tagsAfterCall, Optional<Throwable> failure) {
+        try {
+            List<CallTag> tags = Stream.concat(tagsBeforeCall.stream(), tagsAfterCall.stream()).toList();
+            callRecorder.record(new CompletedCall(tags, failure));
+        } catch (Throwable e) {
+            logFailure(e);
+        }
     }
 }
