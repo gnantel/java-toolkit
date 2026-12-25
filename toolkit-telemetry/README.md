@@ -18,7 +18,8 @@ dependency is enough. Without a registry the annotation does nothing.
   the method threw, `false` otherwise.
 - Without a name, the counter is named after the method: `train_model` for `trainModel`.
   Methods with the same name share that counter, even in different classes, unless the classes
-  have a [namespace](#metricnamespace).
+  have a [namespace](#metricnamespace). Renaming the method renames the counter, unless you give
+  the old name explicitly.
 - Separate the parts of a name with dots and leave out `_total`: Prometheus shows
   `training.jobs` as `training_jobs_total`.
 - A tag without a value is recorded as `none`, because Prometheus needs the same tag keys on
@@ -55,8 +56,8 @@ methods of the same name in unrelated classes silently count into the same metri
   for a method inherited from a superclass.
 - It has no effect on an interface.
 - A blank namespace on a class with metrics stops the application from starting.
-- The class's name is never used as a namespace, because renaming the class would then rename
-  its metrics and break dashboards.
+- The class's name is never used as a namespace. A method's name usually makes a good metric
+  name, but a class's name, such as `TrainingServiceImpl`, often makes a poor namespace.
 
 ## Tag syntax
 
