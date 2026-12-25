@@ -1,6 +1,7 @@
 package com.gerardnantel.toolkit.telemetry.interception;
 
 import java.lang.annotation.Annotation;
+import java.lang.reflect.Method;
 import java.util.List;
 import java.util.Set;
 
@@ -19,5 +20,5 @@ public interface CallTelemetry<A extends Annotation> {
      * @throws IllegalArgumentException
      *             if the annotation is invalid, which stops the bean from being created
      */
-    CallRecorder createRecorder(A annotation, Set<String> tagKeys);
+    CallRecorder createRecorder(A annotation, Method method, Set<String> tagKeys);
 }

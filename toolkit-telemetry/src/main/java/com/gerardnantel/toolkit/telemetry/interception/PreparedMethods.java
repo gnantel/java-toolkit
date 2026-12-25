@@ -80,7 +80,7 @@ final class PreparedMethods<A extends Annotation> {
 
     private CallRecorder createRecorder(A annotation, Method method, List<TagReader> tagReaders) {
         try {
-            return telemetry.createRecorder(annotation, tagReaders.stream().map(TagReader::key).collect(toSet()));
+            return telemetry.createRecorder(annotation, method, tagReaders.stream().map(TagReader::key).collect(toSet()));
         } catch (IllegalArgumentException e) {
             throw asIllegalArgument(e, "Invalid {} on {}: {}", annotation, method, e.getMessage());
         }

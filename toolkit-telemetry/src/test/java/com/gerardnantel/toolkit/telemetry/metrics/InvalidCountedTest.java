@@ -90,22 +90,4 @@ class InvalidCountedTest {
         public static void get() {
         }
     }
-
-    @Test
-    void rejectsABlankName() {
-        CountedContext.withRegistry()
-                .withBean(BlankName.class)
-                .run(
-                        context -> assertThat(context).getFailure()
-                                .hasMessageContaining("BlankName.report(")
-                                .hasMessageContaining("the name must not be blank")
-                );
-    }
-
-    /** A bean with a counter that has no name. */
-    static class BlankName {
-        @Counted(" ")
-        public void report() {
-        }
-    }
 }

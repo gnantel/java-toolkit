@@ -18,8 +18,11 @@ import java.lang.annotation.Target;
 @Retention(RetentionPolicy.RUNTIME)
 public @interface Counted {
 
-    /** The counter's name. */
-    String value();
+    /**
+     * The counter's name. Without one, it is the method's name in snake case followed by {@code _total}, such as {@code train_model_total}
+     * for {@code trainModel}.
+     */
+    String value() default "";
 
     /**
      * Tags as {@code key=value}, where a value in braces is a path read from the call, for example <code>status={return.status}</code>. A

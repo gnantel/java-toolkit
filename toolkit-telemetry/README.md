@@ -16,9 +16,11 @@ dependency is enough. Without a registry the annotation does nothing.
 
 - Each call that returns or throws counts once. The tag `error` is always there: `true` when
   the method threw, `false` otherwise.
+- Without a name, the counter is named after the method: `train_model_total` for `trainModel`.
+  Methods with the same name share that counter, even in different classes.
 - A tag without a value is recorded as `none`, because Prometheus needs the same tag keys on
-  every series of a metric. For the same reason, methods that share a counter name must have
-  the same tag keys.
+  every series of a metric. For the same reason, methods that share a counter should have the
+  same tag keys. Otherwise, give each its own name.
 - **Don't use tags with many different values, such as IDs.** Every distinct value creates
   another time series, which costs memory in the application and in the metrics backend.
 - Put it on the method of the bean's class, not on that of an interface. Only calls through the
