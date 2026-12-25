@@ -11,6 +11,10 @@ import java.lang.annotation.Target;
  * {@code error}, which is {@code true} when the method threw and {@code false} otherwise. Reading the tags is not part of the time.
  *
  * <p>
+ * The time of a method that returns a {@link java.util.concurrent.CompletionStage} lasts until the stage completes. If it fails, the call
+ * is an error. {@code return} in a tag is then the value that it completes with.
+ *
+ * <p>
  * A timer counts the calls too, so it can't be combined with {@link Counted} on the same method. Like that annotation, it works on calls
  * that go through the Spring proxy, and only on the method of the bean's class, not on that of an interface.
  */

@@ -68,14 +68,22 @@ final class PreparedMethods<A extends Annotation> {
 
     private PreparedMethod prepare(A annotation, Method method, Class<?> beanClass) {
         requireInterceptable(annotation, method);
-        List<TagReader> tagReaders = TagReaders.prepare(method, beanClass, telemetry.tagsOf(annotation));
-        return new PreparedMethod(method, createRecorder(annotation, method, beanClass, tagReaders), tagReaders);
+        boolean isStageAwaited = telemetry.awaitsCompletion() && TagReaders.returnsStage(method, beanClass);
+        List<TagReader> tagReaders = prepareTags(telemetry.tagsOf(annotation), method, beanClass, isStageAwaited);
+        MethodRecorder methodRecorder = createRecorder(annotation, method, beanClass, tagReaders);
+        return new PreparedMethod(method, methodRecorder, isStageAwaited, tagReaders);
     }
 
     private static void requireInterceptable(Annotation annotation, Method method) {
         if ((method.getModifiers() & NOT_INTERCEPTABLE) != 0) {
             throw newIllegalArgument("Invalid {} on {}: a proxy can't intercept a private, static or final method", annotation, method);
         }
+    }
+
+    private static List<TagReader> prepareTags(List<String> tags, Method method, Class<?> beanClass, boolean isStageAwaited) {
+        return isStageAwaited
+                ? TagReaders.prepareForCompletion(method, beanClass, tags)
+                : TagReaders.prepare(method, beanClass, tags);
     }
 
     private MethodRecorder createRecorder(A annotation, Method method, Class<?> beanClass, List<TagReader> tagReaders) {

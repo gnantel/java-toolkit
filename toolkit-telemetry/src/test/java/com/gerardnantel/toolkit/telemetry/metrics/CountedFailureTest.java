@@ -9,6 +9,7 @@ import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.io.StringWriter;
 import java.util.Map;
+import java.util.concurrent.CompletableFuture;
 import org.apache.logging.log4j.Level;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.core.Appender;
@@ -77,6 +78,19 @@ class CountedFailureTest {
                 });
     }
 
+    @Test
+    void completesTheStageOfACallThatCannotBeRecorded() {
+        MetricsContext.withoutRegistry().withBean(BrokenRegistry.class).withBean(Greeter.class).run(context -> {
+            CompletableFuture<String> greeting = new CompletableFuture<>();
+            CompletableFuture<String> returned = context.getBean(Greeter.class).greetLater(greeting);
+            greeting.complete("Hello ada");
+
+            assertThat(returned).isCompletedWithValue("Hello ada");
+        });
+
+        assertThat(logOutput.toString().lines()).containsExactly("WARN registry failed");
+    }
+
     /** A registry that can't create counters. */
     static class BrokenRegistry extends SimpleMeterRegistry {
         @Override
@@ -100,6 +114,11 @@ class CountedFailureTest {
         @Counted("jobs")
         public void fail(RuntimeException failure) {
             throw failure;
+        }
+
+        @Counted("jobs")
+        public CompletableFuture<String> greetLater(CompletableFuture<String> greeting) {
+            return greeting;
         }
     }
 }

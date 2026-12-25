@@ -2,6 +2,7 @@ package com.gerardnantel.toolkit.telemetry.metrics;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.util.concurrent.CompletableFuture;
 import java.util.function.Supplier;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -33,6 +34,30 @@ class InvalidCountedTest {
 
         @Counted(value = "invalid", tags = "job={unknown}")
         public void invalid(String jobId) {
+        }
+    }
+
+    @Test
+    void rejectsAnUnknownPropertyOfAnAsynchronousResult() {
+        MetricsContext.withRegistry()
+                .withBean(AsyncTrainer.class)
+                .run(
+                        context -> assertThat(context).getFailure()
+                                .hasMessageContaining("status={return.staus}")
+                                .hasMessageContaining("AsyncTrainer.train(")
+                                .hasMessageContaining("Job has no readable property staus")
+                );
+    }
+
+    /** The value that a stage completes with. */
+    record Job(String status) {
+    }
+
+    /** A bean whose tag misspells a property of the stage's value. */
+    static class AsyncTrainer {
+        @Counted(value = "jobs", tags = "status={return.staus}")
+        public CompletableFuture<Job> train() {
+            return new CompletableFuture<>();
         }
     }
 

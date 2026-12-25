@@ -12,10 +12,12 @@ import java.lang.invoke.MethodType;
 import java.lang.reflect.Method;
 import java.lang.reflect.Parameter;
 import java.lang.reflect.Type;
+import java.util.concurrent.CompletionStage;
 import java.util.stream.IntStream;
 
 /**
  * Turns the paths of one method's tags into method handles of type {@code (Object target, Object[] arguments, Object returnValue) Object}.
+ * The return value is that of the method, or for an awaited stage the value it completes with.
  *
  * <p>
  * Steps are checked against declared types, including their type arguments. A value that is only known to be an {@link Object} could be
@@ -26,13 +28,16 @@ final class PathCompiler {
     private static final int TARGET = 0;
     private static final int ARGUMENTS = 1;
     private static final int RETURN_VALUE = 2;
+    private static final Type STAGE_VALUE_TYPE = CompletionStage.class.getTypeParameters()[0];
 
     private final Method method;
     private final Class<?> beanClass;
+    private final boolean isStageAwaited;
 
-    PathCompiler(Method method, Class<?> beanClass) {
+    PathCompiler(Method method, Class<?> beanClass, boolean isStageAwaited) {
         this.method = method;
         this.beanClass = beanClass;
+        this.isStageAwaited = isStageAwaited;
     }
 
     static MethodHandle compileLiteral(Literal literal) {
@@ -61,11 +66,16 @@ final class PathCompiler {
         if (method.getReturnType() == void.class) {
             throw newIllegalArgument("the method returns nothing");
         }
-        return new Accessor(selectFromCall(RETURN_VALUE), resolveOnBean(method.getGenericReturnType()));
+        Type returnType = resolveOnBean(method.getGenericReturnType());
+        return new Accessor(selectFromCall(RETURN_VALUE), isStageAwaited ? stageValueType(returnType) : returnType);
     }
 
     private Type resolveOnBean(Type typeInMethod) {
         return DeclaredTypes.resolve(typeInMethod, beanClass, method.getDeclaringClass());
+    }
+
+    private static Type stageValueType(Type stageType) {
+        return DeclaredTypes.resolve(STAGE_VALUE_TYPE, stageType, CompletionStage.class);
     }
 
     private Accessor accessParameter(String name) {

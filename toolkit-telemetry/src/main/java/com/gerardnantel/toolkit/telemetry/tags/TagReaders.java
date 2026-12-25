@@ -4,9 +4,11 @@ import static com.gerardnantel.toolkit.lang.exceptions.ExceptionUtils.asIllegalA
 import static com.gerardnantel.toolkit.lang.exceptions.ExceptionUtils.newIllegalArgument;
 
 import java.lang.reflect.Method;
+import java.lang.reflect.Type;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.concurrent.CompletionStage;
 
 /**
  * Prepares the readers of a method's telemetry tags. Parsing and reflection happen here, once per method, so that calls do no lookup. The
@@ -15,6 +17,12 @@ import java.util.Set;
  */
 public final class TagReaders {
     private TagReaders() {
+    }
+
+    /** Whether the method is declared to return a {@link CompletionStage} when it is called on instances of the bean's class. */
+    public static boolean returnsStage(Method method, Class<?> beanClass) {
+        Type returnType = DeclaredTypes.resolve(method.getGenericReturnType(), beanClass, method.getDeclaringClass());
+        return DeclaredTypes.isAtLeastAsSpecific(returnType, CompletionStage.class);
     }
 
     /**
@@ -28,7 +36,10 @@ public final class TagReaders {
      *             if a tag is malformed, repeats a key or refers to something that doesn't exist
      */
     public static List<TagReader> prepare(Method method, Class<?> beanClass, List<String> tags) {
-        PathCompiler compiler = new PathCompiler(method, beanClass);
+        return prepareAll(new PathCompiler(method, beanClass, false), method, tags);
+    }
+
+    private static List<TagReader> prepareAll(PathCompiler compiler, Method method, List<String> tags) {
         Set<String> usedKeys = new HashSet<>();
         return tags.stream().map(tag -> prepareTag(compiler, usedKeys, method, tag)).toList();
     }
@@ -57,5 +68,13 @@ public final class TagReaders {
                 new TagReader(expression.key(), false, PathCompiler.compileLiteral(literal), method);
             case TagExpression.TagPath path -> new TagReader(expression.key(), path.isReadAfterCall(), compiler.compile(path), method);
         };
+    }
+
+    /**
+     * Prepares the tags of a method that {@link #returnsStage returns a stage}, like {@link #prepare}, except that {@code return} is the
+     * value that the stage completes with. It is checked against the stage's type argument.
+     */
+    public static List<TagReader> prepareForCompletion(Method method, Class<?> beanClass, List<String> tags) {
+        return prepareAll(new PathCompiler(method, beanClass, true), method, tags);
     }
 }

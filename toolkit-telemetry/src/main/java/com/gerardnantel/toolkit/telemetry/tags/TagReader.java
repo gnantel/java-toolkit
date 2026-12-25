@@ -43,7 +43,8 @@ public final class TagReader {
      * @param target
      *            the instance the method is called on, not a proxy around it
      * @param returnValue
-     *            what the method returned, or {@code null} before the call or when the method threw
+     *            what the method returned, or what the stage it returned completed with if the tag was prepared for that. It is
+     *            {@code null} before the call and when the call failed
      */
     public Optional<String> read(Object target, @Nullable Object[] arguments, @Nullable Object returnValue) {
         try {
