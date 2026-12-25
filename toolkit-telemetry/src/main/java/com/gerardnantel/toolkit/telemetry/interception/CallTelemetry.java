@@ -23,5 +23,5 @@ public interface CallTelemetry<A extends Annotation> {
      * @throws IllegalArgumentException
      *             if the annotation is invalid, which stops the bean from being created
      */
-    CallRecorder createRecorder(A annotation, Method method, Class<?> beanClass, Set<String> tagKeys);
+    MethodRecorder createRecorder(A annotation, Method method, Class<?> beanClass, Set<String> tagKeys);
 }

@@ -1,1 +1,2 @@
 com.gerardnantel.toolkit.telemetry.metrics.CountedAutoConfiguration
+com.gerardnantel.toolkit.telemetry.tracing.TracedAutoConfiguration

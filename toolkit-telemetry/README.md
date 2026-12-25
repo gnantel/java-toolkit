@@ -64,6 +64,32 @@ methods of the same name in unrelated classes silently count into the same metri
 - The class's name is never used as a namespace. A method's name usually makes a good metric
   name, but a class's name, such as `TrainingServiceImpl`, often makes a poor namespace.
 
+## `@Traced`
+
+Runs each call of a bean's method in a span of its own, created with Micrometer Tracing:
+
+```java
+@Traced(tags = {"job={jobId}", "model={return.modelId}"})
+public TrainingResult train(String jobId, TrainingConfig config) { ... }
+```
+
+It needs a Micrometer Tracing `Tracer`, such as the one that Spring Boot configures with
+`spring-boot-starter-opentelemetry`. Without one, or without Micrometer Tracing on the classpath,
+the annotation does nothing.
+
+- The span is a child of the current span, and is itself current during the call, so spans
+  created by the method become its children.
+- Without a name, the span is named after the class that declares the method and the method:
+  `Trainer.train`.
+- Tags become attributes of the span. Values such as IDs are fine here, unlike in metrics. A tag
+  without a value is left off the span.
+- An exception that the method throws is recorded on the span and marks it as an error.
+- With `@Counted` on the same method, the call is counted inside its span.
+- The span ends when the method returns, even if work that it started goes on in another thread.
+- Like `@Counted`, it belongs on the method of the bean's class, only sees calls through the Spring
+  proxy, and stops the application from starting when the annotation has a mistake or a proxy can't
+  intercept the method. A span that can't be created or recorded is logged, and the call carries on.
+
 ## Tag syntax
 
 A tag is `key=value`, split at the first `=`. A value without braces is used as it is.

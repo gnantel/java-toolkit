@@ -78,7 +78,7 @@ final class PreparedMethods<A extends Annotation> {
         }
     }
 
-    private CallRecorder createRecorder(A annotation, Method method, Class<?> beanClass, List<TagReader> tagReaders) {
+    private MethodRecorder createRecorder(A annotation, Method method, Class<?> beanClass, List<TagReader> tagReaders) {
         try {
             return telemetry.createRecorder(annotation, method, beanClass, tagReaders.stream().map(TagReader::key).collect(toSet()));
         } catch (IllegalArgumentException e) {
