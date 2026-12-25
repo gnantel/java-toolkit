@@ -15,10 +15,13 @@ public interface CallTelemetry<A extends Annotation> {
     List<String> tagsOf(A annotation);
 
     /**
-     * Creates the recorder of one annotated method. It is called once per method, when the first bean with that method is created.
+     * Creates the recorder of one annotated method. It is called once per method and bean class, when the first bean of that class is
+     * created.
      *
+     * @param beanClass
+     *            the class of the bean, which can be a subclass of the one that declares the method
      * @throws IllegalArgumentException
      *             if the annotation is invalid, which stops the bean from being created
      */
-    CallRecorder createRecorder(A annotation, Method method, Set<String> tagKeys);
+    CallRecorder createRecorder(A annotation, Method method, Class<?> beanClass, Set<String> tagKeys);
 }

@@ -1,8 +1,6 @@
 package com.gerardnantel.toolkit.telemetry.metrics;
 
 import static com.gerardnantel.toolkit.lang.exceptions.ExceptionUtils.newIllegalArgument;
-import static org.apache.commons.lang3.StringUtils.defaultIfBlank;
-import static org.apache.commons.lang3.StringUtils.splitByCharacterTypeCamelCase;
 
 import com.gerardnantel.toolkit.telemetry.interception.CallRecorder;
 import com.gerardnantel.toolkit.telemetry.interception.CallTag;
@@ -13,7 +11,6 @@ import io.micrometer.core.instrument.Tag;
 import io.micrometer.core.instrument.Tags;
 import java.lang.reflect.Method;
 import java.util.List;
-import java.util.Locale;
 import java.util.Set;
 import java.util.function.Supplier;
 
@@ -42,17 +39,12 @@ final class CountedTelemetry implements CallTelemetry<Counted> {
     }
 
     @Override
-    public CallRecorder createRecorder(Counted counted, Method method, Set<String> tagKeys) {
+    public CallRecorder createRecorder(Counted counted, Method method, Class<?> beanClass, Set<String> tagKeys) {
         if (tagKeys.contains(ERROR_KEY)) {
             throw newIllegalArgument("the key \"{}\" is reserved", ERROR_KEY);
         }
-        String name = defaultIfBlank(counted.value(), defaultName(method));
+        String name = MetricNames.nameOf(counted.value(), method, beanClass);
         return call -> meterRegistry.get().counter(name, meterTags(call)).increment();
-    }
-
-    private static String defaultName(Method method) {
-        String snakeCaseName = String.join("_", splitByCharacterTypeCamelCase(method.getName())).replaceAll("_+", "_");
-        return snakeCaseName.toLowerCase(Locale.ROOT);
     }
 
     private static Tags meterTags(CompletedCall call) {
