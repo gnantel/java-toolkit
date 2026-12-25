@@ -20,7 +20,7 @@ class CountedPreparationTest {
     @Test
     void preparesTheTagsOfAMethodOnce() {
         try (MockedStatic<TagReaders> tagReaders = mockStatic(TagReaders.class, CALLS_REAL_METHODS)) {
-            CountedContext.withRegistry()
+            MetricsContext.withRegistry()
                     .withBean(Greeter.class, Greeter::new, definition -> definition.setScope(BeanDefinition.SCOPE_PROTOTYPE))
                     .run(context -> {
                         Greeter greeter = context.getBean(Greeter.class);

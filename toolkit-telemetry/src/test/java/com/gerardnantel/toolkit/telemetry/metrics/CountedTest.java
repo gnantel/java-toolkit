@@ -81,7 +81,7 @@ class CountedTest {
 
     private Map<String, Integer> countsAfter(Consumer<Jobs> calls) {
         List<Map<String, Integer>> counts = new ArrayList<>();
-        CountedContext.withRegistry()
+        MetricsContext.withRegistry()
                 .withBean(CountedJobs.class)
                 .withPropertyValues("spring.aop.proxy-target-class=" + isClassProxied)
                 .run(context -> {

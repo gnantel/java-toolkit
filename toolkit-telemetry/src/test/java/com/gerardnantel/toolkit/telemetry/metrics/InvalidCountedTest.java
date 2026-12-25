@@ -13,7 +13,7 @@ class InvalidCountedTest {
     @ParameterizedTest
     @ValueSource(booleans = {true, false})
     void rejectsAnInvalidTagOnAnyMethodOfTheBean(boolean isClassProxied) {
-        CountedContext.withRegistry()
+        MetricsContext.withRegistry()
                 .withPropertyValues("spring.aop.proxy-target-class=" + isClassProxied)
                 .withBean(UnknownParameter.class)
                 .run(
@@ -38,7 +38,7 @@ class InvalidCountedTest {
 
     @Test
     void rejectsATagWithTheKeyOfTheErrorTag() {
-        CountedContext.withRegistry()
+        MetricsContext.withRegistry()
                 .withBean(ReservedKey.class)
                 .run(
                         context -> assertThat(context).getFailure()
@@ -58,7 +58,7 @@ class InvalidCountedTest {
     @ParameterizedTest
     @ValueSource(classes = {FinalMethod.class, PrivateMethod.class, StaticMethod.class})
     void rejectsAMethodThatAProxyCannotIntercept(Class<?> beanClass) {
-        CountedContext.withRegistry()
+        MetricsContext.withRegistry()
                 .withBean(beanClass)
                 .run(
                         context -> assertThat(context).getFailure()

@@ -5,14 +5,14 @@ import org.springframework.boot.autoconfigure.AutoConfigurations;
 import org.springframework.boot.autoconfigure.aop.AopAutoConfiguration;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 
-/** Spring contexts in which {@link Counted} is auto-configured. */
-final class CountedContext {
-    private CountedContext() {
+/** Spring contexts in which {@link Counted} and {@link Timed} are auto-configured. */
+final class MetricsContext {
+    private MetricsContext() {
     }
 
     static ApplicationContextRunner withoutRegistry() {
         return new ApplicationContextRunner().withConfiguration(
-                AutoConfigurations.of(AopAutoConfiguration.class, CountedAutoConfiguration.class)
+                AutoConfigurations.of(AopAutoConfiguration.class, MetricsAutoConfiguration.class)
         );
     }
 

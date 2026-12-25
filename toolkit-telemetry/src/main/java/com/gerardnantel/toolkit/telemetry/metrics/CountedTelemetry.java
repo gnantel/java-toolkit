@@ -1,31 +1,17 @@
 package com.gerardnantel.toolkit.telemetry.metrics;
 
-import static com.gerardnantel.toolkit.lang.exceptions.ExceptionUtils.newIllegalArgument;
-
-import com.gerardnantel.toolkit.telemetry.interception.CallRecorder;
-import com.gerardnantel.toolkit.telemetry.interception.CallTag;
-import com.gerardnantel.toolkit.telemetry.interception.CallTelemetry;
 import com.gerardnantel.toolkit.telemetry.interception.CompletedCall;
 import io.micrometer.core.instrument.MeterRegistry;
-import io.micrometer.core.instrument.Tag;
 import io.micrometer.core.instrument.Tags;
 import java.lang.reflect.Method;
 import java.util.List;
-import java.util.Set;
 import java.util.function.Supplier;
 
-/**
- * Increments the counters of {@link Counted} methods. Prometheus needs the same tag keys on every series of a metric, so a tag without a
- * value is recorded with a placeholder, and the error tag is there for successful calls too.
- */
-final class CountedTelemetry implements CallTelemetry<Counted> {
-    private static final String ERROR_KEY = "error";
-    private static final String NO_VALUE = "none";
-
-    private final Supplier<MeterRegistry> meterRegistry;
+/** Increments the counters of {@link Counted} methods. */
+final class CountedTelemetry extends MetricTelemetry<Counted> {
 
     CountedTelemetry(Supplier<MeterRegistry> meterRegistry) {
-        this.meterRegistry = meterRegistry;
+        super(meterRegistry);
     }
 
     @Override
@@ -39,20 +25,12 @@ final class CountedTelemetry implements CallTelemetry<Counted> {
     }
 
     @Override
-    public CallRecorder createRecorder(Counted counted, Method method, Class<?> beanClass, Set<String> tagKeys) {
-        if (tagKeys.contains(ERROR_KEY)) {
-            throw newIllegalArgument("the key \"{}\" is reserved", ERROR_KEY);
-        }
-        String name = MetricNames.nameOf(counted.value(), method, beanClass);
-        return call -> meterRegistry.get().counter(name, meterTags(call)).increment();
+    String metricNameOf(Counted counted, Method method, Class<?> beanClass) {
+        return MetricNames.nameOf(counted.value(), method, "", beanClass);
     }
 
-    private static Tags meterTags(CompletedCall call) {
-        return Tags.of(call.tags().stream().map(CountedTelemetry::meterTag).toList())
-                .and(ERROR_KEY, Boolean.toString(call.hasFailed()));
-    }
-
-    private static Tag meterTag(CallTag tag) {
-        return Tag.of(tag.key(), tag.value().orElse(NO_VALUE));
+    @Override
+    void recordInMetric(CompletedCall call, MeterRegistry registry, String name, Tags tags) {
+        registry.counter(name, tags).increment();
     }
 }

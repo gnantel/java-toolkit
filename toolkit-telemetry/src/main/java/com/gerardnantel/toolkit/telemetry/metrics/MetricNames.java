@@ -19,8 +19,8 @@ final class MetricNames {
     private MetricNames() {
     }
 
-    static String nameOf(String explicitName, Method method, Class<?> beanClass) {
-        String name = defaultIfBlank(explicitName, defaultName(method));
+    static String nameOf(String explicitName, Method method, String defaultNameSuffix, Class<?> beanClass) {
+        String name = defaultIfBlank(explicitName, defaultName(method) + defaultNameSuffix);
         MetricNamespace namespace = beanClass.getAnnotation(MetricNamespace.class);
         return requireValid(namespace == null ? name : prefixOf(namespace, beanClass) + name);
     }

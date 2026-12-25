@@ -2,6 +2,7 @@ package com.gerardnantel.toolkit.telemetry.interception;
 
 import com.gerardnantel.toolkit.telemetry.tags.TagReader;
 import java.lang.reflect.Method;
+import java.time.Duration;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -40,13 +41,18 @@ final class PreparedMethod {
         List<CallTag> tagsBeforeCall = CallTag.readAll(readersBeforeCall, target, arguments, null);
         CallRecorder callRecorder = startRecording();
         Object returnValue;
+        long startNanos = System.nanoTime();
         try {
             returnValue = invocation.proceed();
         } catch (Throwable failure) {
-            record(callRecorder, tagsBeforeCall, CallTag.readAll(readersAfterCall, target, arguments, null), Optional.of(failure));
+            Duration duration = elapsedSince(startNanos);
+            List<CallTag> tagsAfterCall = CallTag.readAll(readersAfterCall, target, arguments, null);
+            record(callRecorder, tagsBeforeCall, tagsAfterCall, Optional.of(failure), duration);
             throw failure;
         }
-        record(callRecorder, tagsBeforeCall, CallTag.readAll(readersAfterCall, target, arguments, returnValue), Optional.empty());
+        Duration duration = elapsedSince(startNanos);
+        List<CallTag> tagsAfterCall = CallTag.readAll(readersAfterCall, target, arguments, returnValue);
+        record(callRecorder, tagsBeforeCall, tagsAfterCall, Optional.empty(), duration);
         return returnValue;
     }
 
@@ -65,10 +71,20 @@ final class PreparedMethod {
         LOGGER.log(level, "Cannot record a call of {}", method, failure);
     }
 
-    private void record(CallRecorder callRecorder, List<CallTag> tagsBeforeCall, List<CallTag> tagsAfterCall, Optional<Throwable> failure) {
+    private static Duration elapsedSince(long startNanos) {
+        return Duration.ofNanos(System.nanoTime() - startNanos);
+    }
+
+    private void record(
+            CallRecorder callRecorder,
+            List<CallTag> tagsBeforeCall,
+            List<CallTag> tagsAfterCall,
+            Optional<Throwable> failure,
+            Duration duration
+    ) {
         try {
             List<CallTag> tags = Stream.concat(tagsBeforeCall.stream(), tagsAfterCall.stream()).toList();
-            callRecorder.record(new CompletedCall(tags, failure));
+            callRecorder.record(new CompletedCall(tags, failure, duration));
         } catch (Throwable e) {
             logFailure(e);
         }
