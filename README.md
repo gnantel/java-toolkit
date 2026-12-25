@@ -12,8 +12,8 @@ the `toolkit-parent` parent POM. Generated from
   such as an operation logger that reports progress as structured events.
 - [toolkit-spring](toolkit-spring/README.md): Spring and Spring Boot extensions, such as
   `@YamlPropertySource` for YAML defaults.
-- [toolkit-telemetry](toolkit-telemetry/README.md): telemetry tags read from a method call's
-  parameters, instance fields and return value.
+- [toolkit-telemetry](toolkit-telemetry/README.md): telemetry annotations for Spring beans, such
+  as `@Counted`, with tags read from the method call.
 - [toolkit-app-parent](toolkit-app-parent/README.md): parent POM for Spring Boot
   applications that runs them on the Log4j2 backend and bans Logback.
 
