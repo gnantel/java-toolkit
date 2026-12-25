@@ -20,6 +20,9 @@ import java.lang.annotation.Target;
 @Retention(RetentionPolicy.RUNTIME)
 public @interface MetricNamespace {
 
-    /** The prefix, which a dot separates from the metric's name: {@code training} gives {@code training.train_model}. It can't be blank. */
+    /**
+     * The prefix, which a dot separates from the metric's name: {@code training} gives {@code training.train_model}. It can have several
+     * parts separated by dots, each an ASCII letter followed by ASCII letters, digits or underscores.
+     */
     String value();
 }

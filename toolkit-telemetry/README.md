@@ -22,6 +22,10 @@ dependency is enough. Without a registry the annotation does nothing.
   the old name explicitly.
 - Separate the parts of a name with dots and leave out `_total`: Prometheus shows
   `training.jobs` as `training_jobs_total`.
+- Each part of a name starts with an ASCII letter and contains only ASCII letters, digits and
+  underscores. Anything else stops the application from starting, because Prometheus would
+  replace it, which can make two names the same. If a method's name doesn't fit, give an
+  explicit name.
 - A tag without a value is recorded as `none`, because Prometheus needs the same tag keys on
   every series of a metric. For the same reason, methods that share a counter should have the
   same tag keys. Otherwise, give each its own name.
@@ -55,7 +59,8 @@ methods of the same name in unrelated classes silently count into the same metri
 - Subclasses inherit it and can set their own. The namespace is that of the bean's class, also
   for a method inherited from a superclass.
 - It has no effect on an interface.
-- A blank namespace on a class with metrics stops the application from starting.
+- It can have several parts, such as `app.training`, in the same format as a metric's name.
+- A blank or invalid namespace on a class with metrics stops the application from starting.
 - The class's name is never used as a namespace. A method's name usually makes a good metric
   name, but a class's name, such as `TrainingServiceImpl`, often makes a poor namespace.
 
