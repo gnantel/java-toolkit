@@ -69,7 +69,7 @@ final class PreparedMethods<A extends Annotation> {
     private PreparedMethod prepare(A annotation, Method method, Class<?> beanClass) {
         requireInterceptable(annotation, method);
         List<TagReader> tagReaders = TagReaders.prepare(method, beanClass, telemetry.tagsOf(annotation));
-        return new PreparedMethod(method, createRecorder(annotation, method, tagReaders), tagReaders);
+        return new PreparedMethod(method, createRecorder(annotation, method, beanClass, tagReaders), tagReaders);
     }
 
     private static void requireInterceptable(Annotation annotation, Method method) {
@@ -78,9 +78,9 @@ final class PreparedMethods<A extends Annotation> {
         }
     }
 
-    private CallRecorder createRecorder(A annotation, Method method, List<TagReader> tagReaders) {
+    private CallRecorder createRecorder(A annotation, Method method, Class<?> beanClass, List<TagReader> tagReaders) {
         try {
-            return telemetry.createRecorder(annotation, method, tagReaders.stream().map(TagReader::key).collect(toSet()));
+            return telemetry.createRecorder(annotation, method, beanClass, tagReaders.stream().map(TagReader::key).collect(toSet()));
         } catch (IllegalArgumentException e) {
             throw asIllegalArgument(e, "Invalid {} on {}: {}", annotation, method, e.getMessage());
         }

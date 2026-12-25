@@ -17,9 +17,15 @@ dependency is enough. Without a registry the annotation does nothing.
 - Each call that returns or throws counts once. The tag `error` is always there: `true` when
   the method threw, `false` otherwise.
 - Without a name, the counter is named after the method: `train_model` for `trainModel`.
-  Methods with the same name share that counter, even in different classes.
+  Methods with the same name share that counter, even in different classes, unless the classes
+  have a [namespace](#metricnamespace). Renaming the method renames the counter, unless you give
+  the old name explicitly.
 - Separate the parts of a name with dots and leave out `_total`: Prometheus shows
   `training.jobs` as `training_jobs_total`.
+- Each part of a name starts with an ASCII letter and contains only ASCII letters, digits and
+  underscores. Anything else stops the application from starting, because Prometheus would
+  replace it, which can make two names the same. If a method's name doesn't fit, give an
+  explicit name.
 - A tag without a value is recorded as `none`, because Prometheus needs the same tag keys on
   every series of a metric. For the same reason, methods that share a counter should have the
   same tag keys. Otherwise, give each its own name.
@@ -30,6 +36,33 @@ dependency is enough. Without a registry the annotation does nothing.
 - A mistake in the annotation stops the application from starting. So does annotating a private,
   static or final method, which a proxy can't intercept.
 - A call that can't be recorded is logged and carries on.
+
+## `@MetricNamespace`
+
+Prefixes the names of all the metrics that a class's methods record:
+
+```java
+@MetricNamespace("training")
+public class TrainingService {
+    @Counted
+    public Model trainModel(String jobId) { ... }   // training.train_model
+
+    @Counted("cancellations")
+    public void cancel(String jobId) { ... }        // training.cancellations
+}
+```
+
+It is optional, but **recommended for every class that relies on default names**. Without it,
+methods of the same name in unrelated classes silently count into the same metric.
+
+- The namespace applies to default and explicit names alike, so don't repeat it in the name.
+- Subclasses inherit it and can set their own. The namespace is that of the bean's class, also
+  for a method inherited from a superclass.
+- It has no effect on an interface.
+- It can have several parts, such as `app.training`, in the same format as a metric's name.
+- A blank or invalid namespace on a class with metrics stops the application from starting.
+- The class's name is never used as a namespace. A method's name usually makes a good metric
+  name, but a class's name, such as `TrainingServiceImpl`, often makes a poor namespace.
 
 ## Tag syntax
 
