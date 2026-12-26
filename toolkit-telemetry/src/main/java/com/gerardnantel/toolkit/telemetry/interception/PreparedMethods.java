@@ -50,7 +50,7 @@ final class PreparedMethods<A extends Annotation> {
     }
 
     private Map<Method, PreparedMethod> prepareAll(Class<?> beanClass) {
-        return AnnotatedMethods.find(beanClass, telemetry.annotationType())
+        return new AnnotatedMethodsFinder(beanClass, telemetry.annotationType()).find()
                 .stream()
                 .collect(toUnmodifiableMap(TaggedMethod::implementation, this::prepare));
     }

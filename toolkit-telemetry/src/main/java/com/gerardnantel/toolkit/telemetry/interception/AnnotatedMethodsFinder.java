@@ -19,26 +19,24 @@ import org.springframework.core.annotation.AnnotationUtils;
 import org.springframework.util.ReflectionUtils;
 
 /**
- * The methods of a bean's class that one annotation applies to, because they have it or implement an interface method that has it.
+ * Finds the methods of a bean's class that one annotation applies to, because they have it or implement an interface method that has it.
  *
  * <p>
  * The search for annotated interface methods starts from the interfaces of the bean's class, rather than from its methods, because the
  * class can inherit the implementing method from a superclass that doesn't have the interface.
  */
-final class AnnotatedMethods {
+final class AnnotatedMethodsFinder {
     private final Class<?> beanClass;
     private final Class<? extends Annotation> annotationType;
 
-    private AnnotatedMethods(Class<?> beanClass, Class<? extends Annotation> annotationType) {
+    AnnotatedMethodsFinder(Class<?> beanClass, Class<? extends Annotation> annotationType) {
         this.beanClass = beanClass;
         this.annotationType = annotationType;
     }
 
-    static Set<TaggedMethod> find(Class<?> beanClass, Class<? extends Annotation> annotationType) {
+    Set<TaggedMethod> find() {
         if (AnnotationUtils.isCandidateClass(beanClass, annotationType)) {
-            AnnotatedMethods annotatedMethods = new AnnotatedMethods(beanClass, annotationType);
-            return Stream.concat(annotatedMethods.findOnClass(), annotatedMethods.findOnInterfaces())
-                    .collect(Collectors.toUnmodifiableSet());
+            return Stream.concat(findOnClass(), findOnInterfaces()).collect(Collectors.toUnmodifiableSet());
         }
         return Set.of();
     }
