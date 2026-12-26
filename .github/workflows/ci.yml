@@ -1,4 +1,6 @@
 # Lint, format and test on GitHub Actions, using the same just recipes as local development.
+# One job and a cache with a fallback key, so that runs download as little as possible from
+# Maven Central, which rate-limits GitHub's runners.
 name: CI
 
 on:
@@ -14,7 +16,7 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  lint:
+  check:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -27,19 +29,9 @@ jobs:
         with:
           distribution: temurin
           java-version: "21"
-          cache: maven
-      - run: just lint
-
-  test:
-    needs: lint
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@v7
-      - uses: extractions/setup-just@v4
-      - uses: actions/setup-java@v6.3.0
+      - uses: actions/cache@v6
         with:
-          distribution: temurin
-          java-version: "21"
-          cache: maven
-      - run: just test
+          path: ~/.m2/repository
+          key: maven-${{ runner.os }}-${{ hashFiles('**/pom.xml') }}
+          restore-keys: maven-${{ runner.os }}-
+      - run: just check
