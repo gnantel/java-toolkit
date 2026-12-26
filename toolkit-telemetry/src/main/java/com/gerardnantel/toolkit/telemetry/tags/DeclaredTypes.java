@@ -4,6 +4,7 @@ import static java.util.Objects.requireNonNullElse;
 import static java.util.stream.Collectors.toMap;
 
 import java.lang.reflect.GenericArrayType;
+import java.lang.reflect.Method;
 import java.lang.reflect.ParameterizedType;
 import java.lang.reflect.Type;
 import java.lang.reflect.TypeVariable;
@@ -36,6 +37,10 @@ import org.apache.commons.lang3.reflect.TypeUtils;
  */
 final class DeclaredTypes {
     private DeclaredTypes() {
+    }
+
+    static Type resolveOnBean(Type typeInMethod, Method method, Class<?> beanClass) {
+        return resolve(typeInMethod, beanClass, method.getDeclaringClass());
     }
 
     static Type resolve(Type memberType, Type resolvedOwner, Class<?> declaringClass) {

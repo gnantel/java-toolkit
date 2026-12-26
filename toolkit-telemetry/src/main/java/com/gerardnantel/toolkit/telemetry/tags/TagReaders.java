@@ -28,7 +28,10 @@ public final class TagReaders {
      *             if a tag is malformed, repeats a key or refers to something that doesn't exist
      */
     public static List<TagReader> prepare(Method method, Class<?> beanClass, List<String> tags) {
-        PathCompiler compiler = new PathCompiler(method, beanClass);
+        return prepareAll(new PathCompiler(method, beanClass, false), method, tags);
+    }
+
+    private static List<TagReader> prepareAll(PathCompiler compiler, Method method, List<String> tags) {
         Set<String> usedKeys = new HashSet<>();
         return tags.stream().map(tag -> prepareTag(compiler, usedKeys, method, tag)).toList();
     }
@@ -57,5 +60,13 @@ public final class TagReaders {
                 new TagReader(expression.key(), false, PathCompiler.compileLiteral(literal), method);
             case TagExpression.TagPath path -> new TagReader(expression.key(), path.isReadAfterCall(), compiler.compile(path), method);
         };
+    }
+
+    /**
+     * Prepares the tags of a method that {@link ReturnedStage#isReturnedBy returns a stage}, like {@link #prepare}, except that
+     * {@code return} is the value that the stage completes with. It is checked against the stage's type argument.
+     */
+    public static List<TagReader> prepareForCompletion(Method method, Class<?> beanClass, List<String> tags) {
+        return prepareAll(new PathCompiler(method, beanClass, true), method, tags);
     }
 }

@@ -16,6 +16,7 @@ import java.util.stream.IntStream;
 
 /**
  * Turns the paths of one method's tags into method handles of type {@code (Object target, Object[] arguments, Object returnValue) Object}.
+ * The return value is that of the method, or for an awaited stage the value it completes with.
  *
  * <p>
  * Steps are checked against declared types, including their type arguments. A value that is only known to be an {@link Object} could be
@@ -29,10 +30,12 @@ final class PathCompiler {
 
     private final Method method;
     private final Class<?> beanClass;
+    private final boolean isStageAwaited;
 
-    PathCompiler(Method method, Class<?> beanClass) {
+    PathCompiler(Method method, Class<?> beanClass, boolean isStageAwaited) {
         this.method = method;
         this.beanClass = beanClass;
+        this.isStageAwaited = isStageAwaited;
     }
 
     static MethodHandle compileLiteral(Literal literal) {
@@ -61,11 +64,8 @@ final class PathCompiler {
         if (method.getReturnType() == void.class) {
             throw newIllegalArgument("the method returns nothing");
         }
-        return new Accessor(selectFromCall(RETURN_VALUE), resolveOnBean(method.getGenericReturnType()));
-    }
-
-    private Type resolveOnBean(Type typeInMethod) {
-        return DeclaredTypes.resolve(typeInMethod, beanClass, method.getDeclaringClass());
+        Type returnType = DeclaredTypes.resolveOnBean(method.getGenericReturnType(), method, beanClass);
+        return new Accessor(selectFromCall(RETURN_VALUE), isStageAwaited ? ReturnedStage.valueType(returnType) : returnType);
     }
 
     private Accessor accessParameter(String name) {
@@ -74,7 +74,7 @@ final class PathCompiler {
         MethodHandle argumentGetter = MethodHandles.insertArguments(elementGetter, 1, index);
         return new Accessor(
                 MethodHandles.filterReturnValue(selectFromCall(ARGUMENTS), argumentGetter),
-                resolveOnBean(method.getGenericParameterTypes()[index])
+                DeclaredTypes.resolveOnBean(method.getGenericParameterTypes()[index], method, beanClass)
         );
     }
 

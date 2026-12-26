@@ -15,7 +15,8 @@ In a Spring Boot application with a `MeterRegistry`, such as one with Actuator, 
 dependency is enough. Without a registry the annotation does nothing.
 
 - Each call that returns or throws counts once. The tag `error` is always there: `true` when
-  the method threw, `false` otherwise.
+  the method threw, `false` otherwise. [Asynchronous methods](#asynchronous-methods) count when
+  their work completes.
 - Without a name, the counter is named after the method: `train_model` for `trainModel`.
   Methods with the same name share that counter, even in different classes, unless the classes
   have a [namespace](#metricnamespace). Renaming the method renames the counter, unless you give
@@ -59,9 +60,32 @@ for the following:
 - Without a name, the timer is named after the method, with a suffix: `train_model_duration` for
   `trainModel`. Micrometer rejects a timer and a counter with the same name, so keep explicit
   names apart too.
+- The time of an [asynchronous method](#asynchronous-methods) lasts until its work completes.
 - Reading the tags is not part of the time, but a transaction around the method is.
 - Histograms and percentiles are configured with Spring Boot's
   `management.metrics.distribution` properties.
+
+## Asynchronous methods
+
+`@Counted` and `@Timed` record a call of a method that returns a `CompletionStage`, such as a
+`CompletableFuture`, when the stage completes rather than when the method returns:
+
+```java
+@Timed(value = "training.duration", tags = "status={return.status}")
+public CompletableFuture<TrainingResult> train(String jobId) { ... }
+```
+
+- `{return}` is the value that the stage completes with, and `{return.status}` is checked against
+  the stage's type argument, here `TrainingResult`. Tags with `+` are read on completion too.
+- A stage that fails or is cancelled counts as an error. A stage that never completes is not
+  recorded.
+- If the method itself throws or returns `null`, the call is recorded at once.
+- The declared return type decides, so a stage returned as an `Object` or a `Future` is recorded
+  when the method returns.
+- The caller gets the very stage that the method returned, so cancelling it works as usual.
+- A `CompletableFuture` runs the callbacks that the caller adds before it runs the recording. The
+  time therefore includes callbacks that run on the completing thread. If they are slow, add them
+  with an `Async` method, such as `thenApplyAsync`.
 
 ## `@MetricNamespace`
 
@@ -110,8 +134,10 @@ the annotation does nothing.
 - Tags become attributes of the span. Values such as IDs are fine here, unlike in metrics. A tag
   without a value is left off the span.
 - An exception that the method throws is recorded on the span and marks it as an error.
-- With `@Counted` or `@Timed` on the same method, the call is recorded inside its span.
+- With `@Counted` or `@Timed` on the same method, the call is recorded inside its span, unless it is
+  [asynchronous](#asynchronous-methods) and its work completes after the span has ended.
 - The span ends when the method returns, even if work that it started goes on in another thread.
+  `{return}` is what the method returned, also when that is a `CompletionStage`.
 - Like `@Counted`, it belongs on the method of the bean's class, only sees calls through the Spring
   proxy, and stops the application from starting when the annotation has a mistake or a proxy can't
   intercept the method. A span that can't be created or recorded is logged, and the call carries on.

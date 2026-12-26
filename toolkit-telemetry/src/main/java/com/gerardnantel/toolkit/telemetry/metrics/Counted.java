@@ -11,6 +11,10 @@ import java.lang.annotation.Target;
  * {@code error}, which is {@code true} when the method threw and {@code false} otherwise.
  *
  * <p>
+ * A call of a method that returns a {@link java.util.concurrent.CompletionStage} counts when the stage completes, as an error if it fails.
+ * {@code return} in a tag is then the value that it completes with.
+ *
+ * <p>
  * It works on calls that go through the Spring proxy, and only on the method of the bean's class, not on that of an interface.
  */
 @Documented
