@@ -13,8 +13,8 @@ import java.util.Set;
  * exception is a step after a value that is only known to be an {@link Object}, such as an element of a raw list, which is looked up during
  * a call, once per class of value.
  */
-public final class TagReaders {
-    private TagReaders() {
+public final class TagReaderFactory {
+    private TagReaderFactory() {
     }
 
     /**
@@ -59,7 +59,7 @@ public final class TagReaders {
     }
 
     /**
-     * Prepares the tags of a method that {@link ReturnedStage#isReturnedBy returns a stage}, like {@link #prepare}, except that
+     * Prepares the tags of a method that {@link ReturnedStageInspector#returnsStage returns a stage}, like {@link #prepare}, except that
      * {@code return} is the value that the stage completes with. It is checked against the stage's type argument.
      */
     public static List<TagReader> prepareForCompletion(TaggedMethod taggedMethod, List<String> tags) {

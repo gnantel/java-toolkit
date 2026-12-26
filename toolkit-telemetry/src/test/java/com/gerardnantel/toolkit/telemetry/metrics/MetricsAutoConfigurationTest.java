@@ -22,7 +22,7 @@ class MetricsAutoConfigurationTest {
         new ApplicationContextRunner().withUserConfiguration(Application.class).run(context -> {
             context.getBean(Greeter.class).greet();
 
-            assertThat(RecordedCounts.ofJobs(context.getBean(MeterRegistry.class)))
+            assertThat(RecordedCountReader.ofJobs(context.getBean(MeterRegistry.class)))
                     .containsOnly(Map.entry("jobs{application=greeter, error=false}", 1));
         });
     }
@@ -44,17 +44,17 @@ class MetricsAutoConfigurationTest {
 
     @Test
     void countsWhenSpringBootDoesNotSetUpProxies() {
-        MetricsContext.withRegistry().withPropertyValues("spring.aop.auto=false").withBean(Greeter.class).run(context -> {
+        MetricsContextFactory.withRegistry().withPropertyValues("spring.aop.auto=false").withBean(Greeter.class).run(context -> {
             context.getBean(Greeter.class).greet();
 
-            assertThat(RecordedCounts.ofJobs(context.getBean(MeterRegistry.class))).containsOnly(Map.entry("jobs{error=false}", 1));
+            assertThat(RecordedCountReader.ofJobs(context.getBean(MeterRegistry.class))).containsOnly(Map.entry("jobs{error=false}", 1));
         });
     }
 
     @ParameterizedTest
     @ValueSource(booleans = {true, false})
     void followsSpringBootsProxySettingWhenSpringBootDoesNotSetUpProxies(boolean isClassProxied) {
-        MetricsContext.withRegistry()
+        MetricsContextFactory.withRegistry()
                 .withPropertyValues("spring.aop.auto=false", "spring.aop.proxy-target-class=" + isClassProxied)
                 .withBean("task", Task.class)
                 .run(context -> assertThat(AopUtils.isCglibProxy(context.getBean("task"))).isEqualTo(isClassProxied));
@@ -70,7 +70,7 @@ class MetricsAutoConfigurationTest {
 
     @Test
     void doesNothingWithoutARegistry() {
-        MetricsContext.withoutRegistry().withBean(Greeter.class).run(context -> {
+        MetricsContextFactory.withoutRegistry().withBean(Greeter.class).run(context -> {
             Greeter greeter = context.getBean(Greeter.class);
 
             assertThat(greeter.greet()).isEqualTo("Hello");

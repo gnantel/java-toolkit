@@ -7,12 +7,12 @@ import java.lang.reflect.Type;
 import java.util.Objects;
 import org.apache.commons.lang3.ClassUtils;
 
-/** Reads a value as an {@link Object}, and knows the type the value is declared with, as {@link DeclaredTypes} resolves it. */
+/** Reads a value as an {@link Object}, and knows the type the value is declared with, as {@link DeclaredTypeResolver} resolves it. */
 record Accessor(MethodHandle handle, Type valueType) {
     static final MethodType STEP_HANDLE_TYPE = MethodType.methodType(Object.class, Object.class);
     static final MethodHandle STEP_WITHOUT_VALUE = MethodHandles.empty(STEP_HANDLE_TYPE);
 
-    private static final MethodHandle IS_NULL = KnownMethods.findStatic(Objects.class, "isNull", boolean.class, Object.class);
+    private static final MethodHandle IS_NULL = MethodHandleFinder.findStatic(Objects.class, "isNull", boolean.class, Object.class);
 
     Accessor {
         valueType = valueType instanceof Class<?> valueClass ? ClassUtils.primitiveToWrapper(valueClass) : valueType;
@@ -24,6 +24,6 @@ record Accessor(MethodHandle handle, Type valueType) {
     }
 
     Accessor orNarrower(Accessor other) {
-        return DeclaredTypes.isAtLeastAsSpecific(other.valueType(), valueType) ? other : this;
+        return DeclaredTypeResolver.isAtLeastAsSpecific(other.valueType(), valueType) ? other : this;
     }
 }

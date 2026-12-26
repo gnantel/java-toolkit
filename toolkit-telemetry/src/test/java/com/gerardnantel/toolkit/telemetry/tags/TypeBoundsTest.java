@@ -57,7 +57,7 @@ class TypeBoundsTest {
     }
 
     private static TagReader prepare(String tag) {
-        return TagReaders.prepare(TaggedMethod.withOwnTags(runMethod(), Bean.class), List.of(tag)).getFirst();
+        return TagReaderFactory.prepare(TaggedMethod.withOwnTags(runMethod(), Bean.class), List.of(tag)).getFirst();
     }
 
     private static Method runMethod() {

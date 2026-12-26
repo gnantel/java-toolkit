@@ -7,12 +7,12 @@ import org.apache.logging.log4j.Logger;
 import org.jspecify.annotations.Nullable;
 
 /**
- * A step from a value whose declared type says nothing about it. The step is looked up by the value's actual class, once per class. A class
- * without it is logged once and gives no value.
+ * Reads a step from a value whose declared type says nothing about it. The step is looked up by the value's actual class, once per class. A
+ * class without it is logged once and gives no value.
  */
-final class RuntimeStep {
-    private static final Logger LOGGER = LogManager.getLogger(RuntimeStep.class);
-    private static final MethodHandle READ = KnownMethods.findVirtual(RuntimeStep.class, "read", Object.class, Object.class);
+final class RuntimeStepReader {
+    private static final Logger LOGGER = LogManager.getLogger(RuntimeStepReader.class);
+    private static final MethodHandle READ = MethodHandleFinder.findVirtual(RuntimeStepReader.class, "read", Object.class, Object.class);
 
     private final Step step;
     private final ClassValue<MethodHandle> handlesByClass = new ClassValue<>() {
@@ -22,12 +22,12 @@ final class RuntimeStep {
         }
     };
 
-    private RuntimeStep(Step step) {
+    private RuntimeStepReader(Step step) {
         this.step = step;
     }
 
     static Accessor accessor(Step step) {
-        return new Accessor(READ.bindTo(new RuntimeStep(step)), Object.class);
+        return new Accessor(READ.bindTo(new RuntimeStepReader(step)), Object.class);
     }
 
     @Nullable
@@ -36,7 +36,7 @@ final class RuntimeStep {
     }
 
     private MethodHandle findHandle(Class<?> type) {
-        return StepAccessors.find(type, step, false).map(Accessor::handle).orElseGet(() -> reportMissing(type));
+        return StepAccessorFinder.find(type, step, false).map(Accessor::handle).orElseGet(() -> reportMissing(type));
     }
 
     private MethodHandle reportMissing(Class<?> type) {

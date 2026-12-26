@@ -13,10 +13,10 @@ import java.util.regex.Pattern;
  * Names the metrics of annotated methods, within the {@link MetricNamespace} of the bean's class if it has one. Prometheus would replace
  * characters it doesn't support, which can make two names the same and lose one of the metrics, so such names are rejected.
  */
-final class MetricNames {
+final class MetricNameResolver {
     private static final Pattern VALID_NAME = Pattern.compile("[A-Za-z]\\w*(\\.[A-Za-z]\\w*)*");
 
-    private MetricNames() {
+    private MetricNameResolver() {
     }
 
     static String nameOf(String explicitName, Method method, String defaultNameSuffix, Class<?> beanClass) {

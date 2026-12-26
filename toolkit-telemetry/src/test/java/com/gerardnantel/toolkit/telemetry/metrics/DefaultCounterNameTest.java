@@ -11,7 +11,7 @@ class DefaultCounterNameTest {
 
     @Test
     void isTheNameOfTheMethodInSnakeCase() {
-        MetricsContext.withRegistry().withBean(Trainer.class).run(context -> {
+        MetricsContextFactory.withRegistry().withBean(Trainer.class).run(context -> {
             Trainer trainer = context.getBean(Trainer.class);
             trainer.train();
             trainer.trainModel();

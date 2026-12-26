@@ -7,10 +7,10 @@ import java.lang.invoke.MethodHandles;
 import java.lang.invoke.MethodType;
 
 /** Finds method handles for methods this package knows at compile time, so that a missing one is a programming error. */
-final class KnownMethods {
+final class MethodHandleFinder {
     private static final MethodHandles.Lookup LOOKUP = MethodHandles.lookup();
 
-    private KnownMethods() {
+    private MethodHandleFinder() {
     }
 
     static MethodHandle findStatic(Class<?> owner, String name, Class<?> returnType, Class<?> parameterType) {

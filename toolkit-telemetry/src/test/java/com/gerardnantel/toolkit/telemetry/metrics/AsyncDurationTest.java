@@ -12,7 +12,7 @@ class AsyncDurationTest {
 
     @Test
     void recordsTheTimeUntilTheStageCompletes() {
-        MetricsContext.withRegistry().withBean(Trainer.class).run(context -> {
+        MetricsContextFactory.withRegistry().withBean(Trainer.class).run(context -> {
             CompletableFuture<String> training = new CompletableFuture<>();
             long callStartNanos = System.nanoTime();
             CompletableFuture<String> returned = context.getBean(Trainer.class).train(training);

@@ -6,9 +6,9 @@ import org.springframework.boot.micrometer.tracing.opentelemetry.autoconfigure.O
 import org.springframework.boot.opentelemetry.autoconfigure.OpenTelemetrySdkAutoConfiguration;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 
-/** Spring contexts in which {@link Traced} is auto-configured. */
-final class TracedContext {
-    private TracedContext() {
+/** Creates runners of Spring contexts in which {@link Traced} is auto-configured. */
+final class TracedContextFactory {
+    private TracedContextFactory() {
     }
 
     static ApplicationContextRunner withoutTracer() {

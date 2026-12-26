@@ -23,7 +23,7 @@ class InheritedMethodTest {
     @SuppressWarnings("UnnecessaryStringBuilder")
     private static String read(String tag) throws NoSuchMethodException {
         Method method = NamedModelJob.class.getDeclaredMethod("run", StringBuilder.class);
-        TagReader reader = TagReaders.prepare(TaggedMethod.withOwnTags(method, NamedModelJob.class), List.of(tag)).getFirst();
+        TagReader reader = TagReaderFactory.prepare(TaggedMethod.withOwnTags(method, NamedModelJob.class), List.of(tag)).getFirst();
         return reader.read(new NamedModelJob(), new Object[] {new StringBuilder(8)}, null).orElseThrow();
     }
 

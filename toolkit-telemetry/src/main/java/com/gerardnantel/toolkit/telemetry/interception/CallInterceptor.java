@@ -8,16 +8,16 @@ import org.jspecify.annotations.Nullable;
 
 /** Records the calls of prepared methods and passes every other call through. */
 final class CallInterceptor implements MethodInterceptor {
-    private final PreparedMethods<?> preparedMethods;
+    private final PreparedMethodRegistry<?> preparedMethodRegistry;
 
-    CallInterceptor(PreparedMethods<?> preparedMethods) {
-        this.preparedMethods = preparedMethods;
+    CallInterceptor(PreparedMethodRegistry<?> preparedMethodRegistry) {
+        this.preparedMethodRegistry = preparedMethodRegistry;
     }
 
     @Override
     public @Nullable Object invoke(MethodInvocation invocation) throws Throwable {
         Object target = Objects.requireNonNull(invocation.getThis());
-        Optional<PreparedMethod> preparedMethod = preparedMethods.find(invocation.getMethod(), target.getClass());
+        Optional<PreparedMethod> preparedMethod = preparedMethodRegistry.find(invocation.getMethod(), target.getClass());
         return preparedMethod.isPresent() ? preparedMethod.get().callAndRecord(invocation, target) : invocation.proceed();
     }
 }

@@ -46,7 +46,7 @@ class TracedAutoConfigurationTest {
 
     @Test
     void doesNothingWithoutATracer() {
-        TracedContext.withoutTracer().withBean(Greeter.class).run(TracedAutoConfigurationTest::assertCallsAreNotIntercepted);
+        TracedContextFactory.withoutTracer().withBean(Greeter.class).run(TracedAutoConfigurationTest::assertCallsAreNotIntercepted);
     }
 
     private static void assertCallsAreNotIntercepted(AssertableApplicationContext context) {

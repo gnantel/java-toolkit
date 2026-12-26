@@ -15,7 +15,7 @@ import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 /** Tests what each form of tag reads from a call. */
-class TagReadersTest {
+class TagReaderFactoryTest {
     private static final TrainingConfig CONFIG = new TrainingConfig(3, new Region("eu"));
 
     private final Trainer trainer = new Trainer();
@@ -108,14 +108,14 @@ class TagReadersTest {
 
     @Test
     void keepsTheOrderAndKeysOfTheTags() {
-        List<TagReader> readers = TagReaders
+        List<TagReader> readers = TagReaderFactory
                 .prepare(TaggedMethod.withOwnTags(trainMethod(), Trainer.class), List.of("job={jobId}", "region=eu"));
 
         assertThat(readers).extracting(TagReader::key).containsExactly("job", "region");
     }
 
     private static TagReader prepare(String tag) {
-        return TagReaders.prepare(TaggedMethod.withOwnTags(trainMethod(), Trainer.class), List.of(tag)).getFirst();
+        return TagReaderFactory.prepare(TaggedMethod.withOwnTags(trainMethod(), Trainer.class), List.of(tag)).getFirst();
     }
 
     private static Method trainMethod() {

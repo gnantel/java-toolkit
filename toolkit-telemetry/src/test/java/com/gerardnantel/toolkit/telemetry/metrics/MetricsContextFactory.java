@@ -5,9 +5,9 @@ import org.springframework.boot.autoconfigure.AutoConfigurations;
 import org.springframework.boot.autoconfigure.aop.AopAutoConfiguration;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 
-/** Spring contexts in which {@link Counted} and {@link Timed} are auto-configured. */
-final class MetricsContext {
-    private MetricsContext() {
+/** Creates runners of Spring contexts in which {@link Counted} and {@link Timed} are auto-configured. */
+final class MetricsContextFactory {
+    private MetricsContextFactory() {
     }
 
     static ApplicationContextRunner withoutRegistry() {

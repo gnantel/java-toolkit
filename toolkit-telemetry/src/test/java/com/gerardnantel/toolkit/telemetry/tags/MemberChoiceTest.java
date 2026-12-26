@@ -40,14 +40,14 @@ class MemberChoiceTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"readBroadShelfFirst", "readBroadShelfLast"})
+    @ValueSource(strings = {"readBroadFirst", "readBroadLast"})
     void comparesTheTypeArgumentsOfAnEnclosingClass(String methodName) {
         TagReader reader = prepare(methodName, "name={source.slot().content.name}");
         assertThat(reader.read(new Bean(), new Object[] {new FixedShelf()}, null)).contains("job-1");
     }
 
     private static TagReader prepare(String methodName, String tag) {
-        return TagReaders.prepare(TaggedMethod.withOwnTags(findMethod(methodName), Bean.class), List.of(tag)).getFirst();
+        return TagReaderFactory.prepare(TaggedMethod.withOwnTags(findMethod(methodName), Bean.class), List.of(tag)).getFirst();
     }
 
     private static Method findMethod(String name) {
@@ -59,20 +59,20 @@ class MemberChoiceTest {
 
     /** An interface with the getter that is tried first. */
     @SuppressWarnings("unused")
-    private interface ObjectGetter {
+    private interface HasObjectGetter {
         Object getReady();
     }
 
     /** An interface with boolean getters, whose type is narrower. */
     @SuppressWarnings("unused")
-    private interface BooleanGetters {
+    private interface HasBooleanGetters {
         Boolean isReady();
 
         Boolean isDone();
     }
 
     /** A value whose two getters for one property return different values. */
-    private static final class Status implements ObjectGetter, BooleanGetters {
+    private static final class Status implements HasObjectGetter, HasBooleanGetters {
         @Override
         public Object getReady() {
             return "get";
@@ -106,15 +106,15 @@ class MemberChoiceTest {
     }
 
     /** Inherits the wildcard declaration first. */
-    private interface WildcardFirst extends WildcardSource, JobSource {
+    private interface WildcardFirstSource extends WildcardSource, JobSource {
     }
 
     /** Inherits the wildcard declaration last. */
-    private interface WildcardLast extends JobSource, WildcardSource {
+    private interface WildcardLastSource extends JobSource, WildcardSource {
     }
 
     /** A value that has all the interfaces. */
-    private static final class FixedSource implements WildcardFirst, WildcardLast {
+    private static final class FixedSource implements WildcardFirstSource, WildcardLastSource {
         @Override
         public List<Job> jobs() {
             return List.of(new Job("job-1"));
@@ -149,15 +149,15 @@ class MemberChoiceTest {
     }
 
     /** Inherits the broad declaration first. */
-    private interface BroadShelfFirst extends BroadShelf, JobShelf {
+    private interface BroadFirstShelf extends BroadShelf, JobShelf {
     }
 
     /** Inherits the broad declaration last. */
-    private interface BroadShelfLast extends JobShelf, BroadShelf {
+    private interface BroadLastShelf extends JobShelf, BroadShelf {
     }
 
     /** A value that has both interfaces. */
-    private static final class FixedShelf implements BroadShelfFirst, BroadShelfLast {
+    private static final class FixedShelf implements BroadFirstShelf, BroadLastShelf {
         @Override
         public Shelf<Job>.Slot slot() {
             return new Shelf<>(new Job("job-1")).new Slot();
@@ -167,25 +167,25 @@ class MemberChoiceTest {
     /** A bean whose methods declare the values in different ways. */
     @SuppressWarnings("unused")
     private static final class Bean {
-        <T extends ObjectGetter & BooleanGetters> void readVariable(T value) {
+        <T extends HasObjectGetter & HasBooleanGetters> void readVariable(T value) {
         }
 
-        <T extends BooleanGetters & ObjectGetter> void readVariableWithBoundsReversed(T value) {
+        <T extends HasBooleanGetters & HasObjectGetter> void readVariableWithBoundsReversed(T value) {
         }
 
         void readConcreteClass(Status value) {
         }
 
-        void readWildcardFirst(WildcardFirst source) {
+        void readWildcardFirst(WildcardFirstSource source) {
         }
 
-        void readWildcardLast(WildcardLast source) {
+        void readWildcardLast(WildcardLastSource source) {
         }
 
-        void readBroadShelfFirst(BroadShelfFirst source) {
+        void readBroadFirst(BroadFirstShelf source) {
         }
 
-        void readBroadShelfLast(BroadShelfLast source) {
+        void readBroadLast(BroadLastShelf source) {
         }
     }
 }

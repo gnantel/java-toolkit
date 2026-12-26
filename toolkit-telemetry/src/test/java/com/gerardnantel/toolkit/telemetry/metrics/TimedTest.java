@@ -72,7 +72,7 @@ class TimedTest {
     }
 
     private void runWithTrainer(ContextConsumer<AssertableApplicationContext> test) {
-        MetricsContext.withRegistry()
+        MetricsContextFactory.withRegistry()
                 .withBean(TimedTrainer.class)
                 .withPropertyValues("spring.aop.proxy-target-class=" + isClassProxied)
                 .run(context -> {

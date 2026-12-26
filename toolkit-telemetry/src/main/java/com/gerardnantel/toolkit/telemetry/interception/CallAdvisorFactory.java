@@ -5,8 +5,8 @@ import org.springframework.aop.Advisor;
 import org.springframework.aop.support.DefaultPointcutAdvisor;
 
 /** Creates the Spring advisors that record the calls of annotated bean methods. */
-public final class CallAdvisors {
-    private CallAdvisors() {
+public final class CallAdvisorFactory {
+    private CallAdvisorFactory() {
     }
 
     /**
@@ -17,10 +17,10 @@ public final class CallAdvisors {
      *            the advisor's position among the others around a method, where the lowest value is outermost
      */
     public static <A extends Annotation> Advisor create(CallTelemetry<A> telemetry, int order) {
-        PreparedMethods<A> preparedMethods = new PreparedMethods<>(telemetry);
+        PreparedMethodRegistry<A> preparedMethodRegistry = new PreparedMethodRegistry<>(telemetry);
         DefaultPointcutAdvisor advisor = new DefaultPointcutAdvisor(
-                new PreparedMethodPointcut(preparedMethods),
-                new CallInterceptor(preparedMethods)
+                new PreparedMethodPointcut(preparedMethodRegistry),
+                new CallInterceptor(preparedMethodRegistry)
         );
         advisor.setOrder(order);
         return advisor;

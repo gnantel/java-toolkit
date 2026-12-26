@@ -46,16 +46,16 @@ class CountedFailureTest {
 
     @Test
     void countsACallWhoseTagCannotBeRead() {
-        MetricsContext.withRegistry().withBean(Greeter.class).run(context -> {
+        MetricsContextFactory.withRegistry().withBean(Greeter.class).run(context -> {
             assertThat(context.getBean(Greeter.class).greet("ada")).isEqualTo("Hello ada");
-            assertThat(RecordedCounts.ofJobs(context.getBean(MeterRegistry.class)))
+            assertThat(RecordedCountReader.ofJobs(context.getBean(MeterRegistry.class)))
                     .containsOnly(Map.entry("jobs{error=false, mood=none}", 1));
         });
     }
 
     @Test
     void returnsTheResultOfCallsThatCannotBeRecordedAndWarnsOnce() {
-        MetricsContext.withoutRegistry().withBean(BrokenRegistry.class).withBean(Greeter.class).run(context -> {
+        MetricsContextFactory.withoutRegistry().withBean(BrokenRegistry.class).withBean(Greeter.class).run(context -> {
             Greeter greeter = context.getBean(Greeter.class);
 
             assertThat(greeter.greet("ada")).isEqualTo("Hello ada");
@@ -69,7 +69,7 @@ class CountedFailureTest {
     void rethrowsTheExceptionOfACallThatCannotBeRecorded() {
         IllegalStateException failure = new IllegalStateException("method failed");
 
-        MetricsContext.withoutRegistry()
+        MetricsContextFactory.withoutRegistry()
                 .withBean(BrokenRegistry.class)
                 .withBean(Greeter.class)
                 .run(context -> {
@@ -80,7 +80,7 @@ class CountedFailureTest {
 
     @Test
     void completesTheStageOfACallThatCannotBeRecorded() {
-        MetricsContext.withoutRegistry().withBean(BrokenRegistry.class).withBean(Greeter.class).run(context -> {
+        MetricsContextFactory.withoutRegistry().withBean(BrokenRegistry.class).withBean(Greeter.class).run(context -> {
             CompletableFuture<String> greeting = new CompletableFuture<>();
             CompletableFuture<String> returned = context.getBean(Greeter.class).greetLater(greeting);
             greeting.complete("Hello ada");
