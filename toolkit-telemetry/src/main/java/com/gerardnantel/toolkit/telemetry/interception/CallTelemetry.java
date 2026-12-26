@@ -22,6 +22,8 @@ public interface CallTelemetry<A extends Annotation> {
      * Creates the recorder of one annotated method. It is called once per method and bean class, when the first bean of that class is
      * created.
      *
+     * @param method
+     *            the method that runs, which has the annotation or implements an interface method that has it
      * @param beanClass
      *            the class of the bean, which can be a subclass of the one that declares the method
      * @throws IllegalArgumentException

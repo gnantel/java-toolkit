@@ -47,7 +47,7 @@ class MemberChoiceTest {
     }
 
     private static TagReader prepare(String methodName, String tag) {
-        return TagReaders.prepare(findMethod(methodName), Bean.class, List.of(tag)).getFirst();
+        return TagReaders.prepare(TaggedMethod.withOwnTags(findMethod(methodName), Bean.class), List.of(tag)).getFirst();
     }
 
     private static Method findMethod(String name) {

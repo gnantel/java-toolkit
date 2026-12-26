@@ -3,6 +3,7 @@ package com.gerardnantel.toolkit.telemetry.tags;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.io.StringWriter;
+import java.lang.reflect.Method;
 import java.util.List;
 import org.apache.logging.log4j.Level;
 import org.apache.logging.log4j.LogManager;
@@ -72,7 +73,8 @@ class FailedReadTest {
     }
 
     private static TagReader prepare(String tag) throws NoSuchMethodException {
-        return TagReaders.prepare(FailingBean.class.getDeclaredMethod("accept", Object.class), FailingBean.class, List.of(tag)).getFirst();
+        Method method = FailingBean.class.getDeclaredMethod("accept", Object.class);
+        return TagReaders.prepare(TaggedMethod.withOwnTags(method, FailingBean.class), List.of(tag)).getFirst();
     }
 
     /** A bean whose tag method and text both fail. */

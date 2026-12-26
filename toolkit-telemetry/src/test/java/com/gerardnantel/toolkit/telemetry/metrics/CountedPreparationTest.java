@@ -24,13 +24,13 @@ class CountedPreparationTest {
                     .withBean(Greeter.class, Greeter::new, definition -> definition.setScope(BeanDefinition.SCOPE_PROTOTYPE))
                     .run(context -> {
                         Greeter greeter = context.getBean(Greeter.class);
-                        tagReaders.verify(() -> TagReaders.prepare(any(), any(), any()), times(1));
+                        tagReaders.verify(() -> TagReaders.prepare(any(), any()), times(1));
 
                         greeter.apply("ada");
                         greeter.apply("ada");
                         context.getBean(Greeter.class).apply("ada");
 
-                        tagReaders.verify(() -> TagReaders.prepare(any(), any(), any()), times(1));
+                        tagReaders.verify(() -> TagReaders.prepare(any(), any()), times(1));
                         assertThat(RecordedCounts.ofJobs(context.getBean(MeterRegistry.class)))
                                 .containsOnly(Map.entry("jobs{error=false, name=ada}", 3));
                     });

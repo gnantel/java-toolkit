@@ -64,12 +64,13 @@ class InvalidTagTest {
     void rejectsParametersOfAClassCompiledWithoutTheirNames() throws NoSuchMethodException {
         Method concat = String.class.getMethod("concat", String.class);
 
-        assertThatIllegalArgumentException().isThrownBy(() -> TagReaders.prepare(concat, String.class, List.of("text={str}")))
+        assertThatIllegalArgumentException()
+                .isThrownBy(() -> TagReaders.prepare(TaggedMethod.withOwnTags(concat, String.class), List.of("text={str}")))
                 .withMessageContaining("compile the class with -parameters");
     }
 
     private static void prepare(Method method, String... tags) {
-        TagReaders.prepare(method, Jobs.class, List.of(tags));
+        TagReaders.prepare(TaggedMethod.withOwnTags(method, Jobs.class), List.of(tags));
     }
 
     private static Method jobsMethod(String name) {

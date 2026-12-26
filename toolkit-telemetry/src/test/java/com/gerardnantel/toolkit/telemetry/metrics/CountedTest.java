@@ -75,8 +75,8 @@ class CountedTest {
     }
 
     @Test
-    void ignoresTheAnnotationOnAnInterface() {
-        assertThat(countsAfter(Jobs::annotatedOnTheInterface)).isEmpty();
+    void countsACallOfAMethodThatIsAnnotatedOnTheInterface() {
+        assertThat(countsAfter(Jobs::annotatedOnTheInterface)).containsOnly(Map.entry("jobs{error=false}", 1));
     }
 
     private Map<String, Integer> countsAfter(Consumer<Jobs> calls) {

@@ -2,6 +2,7 @@ package com.gerardnantel.toolkit.telemetry.tags;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.lang.reflect.Method;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
@@ -21,11 +22,8 @@ class InheritedMethodTest {
 
     @SuppressWarnings("UnnecessaryStringBuilder")
     private static String read(String tag) throws NoSuchMethodException {
-        TagReader reader = TagReaders.prepare(
-                NamedModelJob.class.getDeclaredMethod("run", StringBuilder.class),
-                NamedModelJob.class,
-                List.of(tag)
-        ).getFirst();
+        Method method = NamedModelJob.class.getDeclaredMethod("run", StringBuilder.class);
+        TagReader reader = TagReaders.prepare(TaggedMethod.withOwnTags(method, NamedModelJob.class), List.of(tag)).getFirst();
         return reader.read(new NamedModelJob(), new Object[] {new StringBuilder(8)}, null).orElseThrow();
     }
 

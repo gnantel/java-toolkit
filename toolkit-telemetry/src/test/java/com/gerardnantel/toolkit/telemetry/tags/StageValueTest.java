@@ -37,7 +37,7 @@ class StageValueTest {
     private static TagReader prepare(String methodName, String tag) {
         return Arrays.stream(Jobs.class.getMethods())
                 .filter(method -> method.getName().equals(methodName))
-                .map(method -> TagReaders.prepareForCompletion(method, Jobs.class, List.of(tag)).getFirst())
+                .map(method -> TagReaders.prepareForCompletion(TaggedMethod.withOwnTags(method, Jobs.class), List.of(tag)).getFirst())
                 .findFirst()
                 .orElseThrow();
     }
