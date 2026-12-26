@@ -12,8 +12,10 @@ public final class ReturnedStage {
     }
 
     /** Whether the method is declared to return a stage when it is called on instances of the bean's class. */
-    public static boolean isReturnedBy(Method method, Class<?> beanClass) {
-        Type returnType = DeclaredTypes.resolveOnBean(method.getGenericReturnType(), method, beanClass);
+    public static boolean isReturnedBy(TaggedMethod taggedMethod) {
+        Method methodWithDeclaredTypes = taggedMethod.methodWithDeclaredTypes();
+        Type returnType = DeclaredTypes
+                .resolveOnBean(methodWithDeclaredTypes.getGenericReturnType(), methodWithDeclaredTypes, taggedMethod.beanClass());
         return DeclaredTypes.isAtLeastAsSpecific(returnType, CompletionStage.class);
     }
 

@@ -28,13 +28,11 @@ final class PathCompiler {
     private static final int ARGUMENTS = 1;
     private static final int RETURN_VALUE = 2;
 
-    private final Method method;
-    private final Class<?> beanClass;
+    private final TaggedMethod taggedMethod;
     private final boolean isStageAwaited;
 
-    PathCompiler(Method method, Class<?> beanClass, boolean isStageAwaited) {
-        this.method = method;
-        this.beanClass = beanClass;
+    PathCompiler(TaggedMethod taggedMethod, boolean isStageAwaited) {
+        this.taggedMethod = taggedMethod;
         this.isStageAwaited = isStageAwaited;
     }
 
@@ -54,32 +52,39 @@ final class PathCompiler {
 
     private Accessor accessRoot(String root) {
         return switch (root) {
-            case TagPath.INSTANCE -> new Accessor(selectFromCall(TARGET), beanClass);
+            case TagPath.INSTANCE -> new Accessor(selectFromCall(TARGET), taggedMethod.beanClass());
             case TagPath.RETURN_VALUE -> accessReturnValue();
             default -> accessParameter(root);
         };
     }
 
     private Accessor accessReturnValue() {
-        if (method.getReturnType() == void.class) {
+        Method methodWithDeclaredTypes = taggedMethod.methodWithDeclaredTypes();
+        if (methodWithDeclaredTypes.getReturnType() == void.class) {
             throw newIllegalArgument("the method returns nothing");
         }
-        Type returnType = DeclaredTypes.resolveOnBean(method.getGenericReturnType(), method, beanClass);
+        Type returnType = DeclaredTypes
+                .resolveOnBean(methodWithDeclaredTypes.getGenericReturnType(), methodWithDeclaredTypes, taggedMethod.beanClass());
         return new Accessor(selectFromCall(RETURN_VALUE), isStageAwaited ? ReturnedStage.valueType(returnType) : returnType);
     }
 
     private Accessor accessParameter(String name) {
         int index = indexOfParameter(name);
+        Method methodWithDeclaredTypes = taggedMethod.methodWithDeclaredTypes();
         MethodHandle elementGetter = MethodHandles.arrayElementGetter(Object[].class);
         MethodHandle argumentGetter = MethodHandles.insertArguments(elementGetter, 1, index);
         return new Accessor(
                 MethodHandles.filterReturnValue(selectFromCall(ARGUMENTS), argumentGetter),
-                DeclaredTypes.resolveOnBean(method.getGenericParameterTypes()[index], method, beanClass)
+                DeclaredTypes.resolveOnBean(
+                        methodWithDeclaredTypes.getGenericParameterTypes()[index],
+                        methodWithDeclaredTypes,
+                        taggedMethod.beanClass()
+                )
         );
     }
 
     private int indexOfParameter(String name) {
-        Parameter[] parameters = method.getParameters();
+        Parameter[] parameters = taggedMethod.annotatedMethod().getParameters();
         return IntStream.range(0, parameters.length)
                 .filter(index -> requireNamed(parameters[index]).getName().equals(name))
                 .findFirst()
