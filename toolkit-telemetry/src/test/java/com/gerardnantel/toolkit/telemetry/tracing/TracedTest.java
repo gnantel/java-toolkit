@@ -12,7 +12,6 @@ import io.opentelemetry.sdk.trace.data.SpanData;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
-import java.util.concurrent.CompletableFuture;
 import java.util.function.Consumer;
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Test;
@@ -96,12 +95,6 @@ class TracedTest {
         assertThat(span.getEvents()).isEmpty();
     }
 
-    @Test
-    void endsTheSpanOfAnAsynchronousMethodWhenItReturns() {
-        assertThat(attributesAfter(trainer -> assertThat(trainer.trainLater(new CompletableFuture<>())).isNotDone()))
-                .isEqualTo(Map.of("done", "false"));
-    }
-
     private static List<SpanData> spansAfter(Consumer<Trainer> calls) {
         List<SpanData> spans = new ArrayList<>();
         TracedContext.withRecordingTracer().withBean(Trainer.class).run(context -> {
@@ -149,11 +142,6 @@ class TracedTest {
         @Traced(tags = {"region=eu", "id={id}", "result={return}"})
         public @Nullable String fetch(@Nullable String id) {
             return id;
-        }
-
-        @Traced(tags = "done={return.isDone()}")
-        public CompletableFuture<String> trainLater(CompletableFuture<String> training) {
-            return training;
         }
 
         @Traced(tags = "result={return}")

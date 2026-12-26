@@ -67,8 +67,9 @@ for the following:
 
 ## Asynchronous methods
 
-`@Counted` and `@Timed` record a call of a method that returns a `CompletionStage`, such as a
-`CompletableFuture`, when the stage completes rather than when the method returns:
+When a method returns a `CompletionStage`, such as a `CompletableFuture`, `@Counted` and `@Timed`
+record the call, and [`@Traced`](#traced) ends its span, when the stage completes rather than when
+the method returns:
 
 ```java
 @Timed(value = "training.duration", tags = "status={return.status}")
@@ -78,14 +79,14 @@ public CompletableFuture<TrainingResult> train(String jobId) { ... }
 - `{return}` is the value that the stage completes with, and `{return.status}` is checked against
   the stage's type argument, here `TrainingResult`. Tags with `+` are read on completion too.
 - A stage that fails or is cancelled counts as an error. A stage that never completes is not
-  recorded.
+  recorded, and its span never ends.
 - If the method itself throws or returns `null`, the call is recorded at once.
 - The declared return type decides, so a stage returned as an `Object` or a `Future` is recorded
   when the method returns.
 - The caller gets the very stage that the method returned, so cancelling it works as usual.
 - A `CompletableFuture` runs the callbacks that the caller adds before it runs the recording. The
-  time therefore includes callbacks that run on the completing thread. If they are slow, add them
-  with an `Async` method, such as `thenApplyAsync`.
+  time and the span therefore include callbacks that run on the completing thread. If they are
+  slow, add them with an `Async` method, such as `thenApplyAsync`.
 
 ## `@MetricNamespace`
 
@@ -134,10 +135,12 @@ the annotation does nothing.
 - Tags become attributes of the span. Values such as IDs are fine here, unlike in metrics. A tag
   without a value is left off the span.
 - An exception that the method throws is recorded on the span and marks it as an error.
-- With `@Counted` or `@Timed` on the same method, the call is recorded inside its span, unless it is
-  [asynchronous](#asynchronous-methods) and its work completes after the span has ended.
-- The span ends when the method returns, even if work that it started goes on in another thread.
-  `{return}` is what the method returned, also when that is a `CompletionStage`.
+- The span of an [asynchronous method](#asynchronous-methods) ends when its work completes, and the
+  exception that the work fails with is recorded on it. The span is only current on the calling
+  thread, until the method returns. Making it current on other threads is left to Micrometer's
+  context propagation.
+- With `@Counted` or `@Timed` on the same method, the call is recorded while its span is current,
+  unless it is asynchronous and its work completes after the method has returned.
 - Like `@Counted`, it belongs on the method of the bean's class, only sees calls through the Spring
   proxy, and stops the application from starting when the annotation has a mistake or a proxy can't
   intercept the method. A span that can't be created or recorded is logged, and the call carries on.

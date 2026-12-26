@@ -15,8 +15,8 @@ import java.util.Set;
 import java.util.function.Supplier;
 
 /**
- * Runs the calls of {@link Traced} methods in spans. A started span is always ended, even when making it current or describing the call
- * fails.
+ * Runs the calls of {@link Traced} methods in spans. A started span is ended even when making it current or describing the call fails. Only
+ * that of a stage that never reports its completion stays open.
  */
 final class TracedTelemetry implements CallTelemetry<Traced> {
     private final Supplier<Tracer> tracer;
@@ -37,7 +37,7 @@ final class TracedTelemetry implements CallTelemetry<Traced> {
 
     @Override
     public boolean awaitsCompletion() {
-        return false;
+        return true;
     }
 
     @Override
@@ -60,11 +60,34 @@ final class TracedTelemetry implements CallTelemetry<Traced> {
         }
     }
 
-    /** The span of a call in progress, which is current until the call is recorded. */
+    /** The span of a call in progress, which is current until the call is recorded or its stage is awaited. */
     private record CurrentSpan(Span span, SpanInScope scope) implements CallRecorder {
         @Override
         public void record(CompletedCall call) {
-            try (scope) {
+            try {
+                scope.close();
+            } finally {
+                new DetachedSpan(span).record(call);
+            }
+        }
+
+        @Override
+        public CallRecorder detachFromThread() {
+            try {
+                scope.close();
+                return new DetachedSpan(span);
+            } catch (RuntimeException | Error e) {
+                span.end();
+                throw e;
+            }
+        }
+    }
+
+    /** The span of a call that is no longer current. */
+    private record DetachedSpan(Span span) implements CallRecorder {
+        @Override
+        public void record(CompletedCall call) {
+            try {
                 call.failure().ifPresent(span::error);
                 call.tags().forEach(tag -> tag.value().ifPresent(value -> span.tag(tag.key(), value)));
             } finally {
