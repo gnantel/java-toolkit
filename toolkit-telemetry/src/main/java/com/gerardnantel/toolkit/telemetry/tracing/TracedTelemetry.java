@@ -36,11 +36,6 @@ final class TracedTelemetry implements CallTelemetry<Traced> {
     }
 
     @Override
-    public boolean awaitsCompletion() {
-        return true;
-    }
-
-    @Override
     public MethodRecorder createRecorder(Traced traced, Method method, Class<?> beanClass, Set<String> tagKeys) {
         String name = defaultIfBlank(traced.value(), defaultName(method));
         return () -> startSpan(tracer.get(), name);

@@ -12,15 +12,11 @@ public interface CallTelemetry<A extends Annotation> {
     /** The annotation that marks the methods. */
     Class<A> annotationType();
 
-    /** The annotation's {@code key=value} tags. */
-    List<String> tagsOf(A annotation);
-
     /**
-     * Whether a call of a method that returns a {@link CompletionStage} ends when the stage completes, rather than when the method returns.
-     * The stage decides on which thread the call is then recorded: usually the one that completes it, or the calling thread if it is
-     * already complete. In a tag, {@code return} is the value it completes with.
+     * The annotation's {@code key=value} tags. In those of a method that is declared to return a {@link CompletionStage}, {@code return} is
+     * the value that the stage completes with.
      */
-    boolean awaitsCompletion();
+    List<String> tagsOf(A annotation);
 
     /**
      * Creates the recorder of one annotated method. It is called once per method and bean class, when the first bean of that class is

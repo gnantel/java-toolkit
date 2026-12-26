@@ -29,11 +29,6 @@ abstract class MetricTelemetry<A extends Annotation> implements CallTelemetry<A>
     }
 
     @Override
-    public final boolean awaitsCompletion() {
-        return true;
-    }
-
-    @Override
     public final CallRecorder createRecorder(A annotation, Method method, Class<?> beanClass, Set<String> tagKeys) {
         requireSingleMetric(method);
         requireNoErrorKey(tagKeys);
