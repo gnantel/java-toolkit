@@ -2,12 +2,7 @@ package com.gerardnantel.toolkit.telemetry.interception;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import java.lang.annotation.Retention;
-import java.lang.annotation.RetentionPolicy;
-import java.lang.reflect.Method;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Set;
+import java.lang.reflect.Proxy;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionStage;
 import org.junit.jupiter.api.Test;
@@ -38,18 +33,13 @@ class AwaitedStageTest {
         assertRecordedFailure(failure);
     }
 
-    private void assertRecordedFailure(Throwable failure) {
-        assertThat(telemetry.calls).singleElement()
-                .satisfies(call -> assertThat(call.failure()).containsSame(failure));
-    }
-
     @Test
     void awaitsAStageThatOnlyTheBeansClassDeclares() {
         proxiedWorker().runGeneric(work);
-        assertThat(telemetry.calls).isEmpty();
+        assertThat(telemetry.calls()).isEmpty();
 
         work.complete("done");
-        assertThat(telemetry.calls).hasSize(1);
+        assertThat(telemetry.calls()).hasSize(1);
     }
 
     @Test
@@ -57,10 +47,41 @@ class AwaitedStageTest {
         RunnableStage runnableStage = new RunnableStage();
 
         proxiedWorker().runBounded(runnableStage);
-        assertThat(telemetry.calls).isEmpty();
+        assertThat(telemetry.calls()).isEmpty();
 
         runnableStage.complete("done");
-        assertThat(telemetry.calls).hasSize(1);
+        assertThat(telemetry.calls()).hasSize(1);
+    }
+
+    @Test
+    void awaitsAStageThatOnlyTheInterfaceOfAGeneratedClientDeclares() {
+        AsyncClient client = (AsyncClient) Proxy.newProxyInstance(
+                AsyncClient.class.getClassLoader(),
+                new Class<?>[] {UntypedClient.class, AsyncClient.class},
+                (proxy, method, arguments) -> work
+        );
+        IllegalStateException failure = new IllegalStateException("broken");
+
+        ((AsyncClient) recordingProxyOf(client, false)).call();
+        assertThat(telemetry.calls()).isEmpty();
+
+        work.completeExceptionally(failure);
+        assertRecordedFailure(failure);
+    }
+
+    /** An interface without the annotation that says less about the same method. */
+    interface UntypedClient {
+        Object call();
+    }
+
+    /** An interface whose method returns whatever type a client chooses. */
+    interface GenericClient<T> {
+        @Recorded
+        T call();
+    }
+
+    /** A client with an asynchronous method, which a generated class implements without its type argument. */
+    interface AsyncClient extends GenericClient<CompletionStage<String>> {
     }
 
     /** A stage that is something else too. */
@@ -70,36 +91,20 @@ class AwaitedStageTest {
         }
     }
 
+    private void assertRecordedFailure(Throwable failure) {
+        assertThat(telemetry.calls()).singleElement()
+                .satisfies(call -> assertThat(call.failure()).containsSame(failure));
+    }
+
     private Worker proxiedWorker() {
-        ProxyFactory proxyFactory = new ProxyFactory(new Worker());
-        proxyFactory.setProxyTargetClass(true);
+        return (Worker) recordingProxyOf(new Worker(), true);
+    }
+
+    private Object recordingProxyOf(Object target, boolean isClassProxied) {
+        ProxyFactory proxyFactory = new ProxyFactory(target);
+        proxyFactory.setProxyTargetClass(isClassProxied);
         proxyFactory.addAdvisor(CallAdvisors.create(telemetry, 0));
-        return (Worker) proxyFactory.getProxy();
-    }
-
-    /** Marks the methods to record. */
-    @Retention(RetentionPolicy.RUNTIME)
-    @interface Recorded {
-    }
-
-    /** Keeps the calls that have ended. */
-    private static final class RecordingTelemetry implements CallTelemetry<Recorded> {
-        private final List<CompletedCall> calls = new ArrayList<>();
-
-        @Override
-        public Class<Recorded> annotationType() {
-            return Recorded.class;
-        }
-
-        @Override
-        public List<String> tagsOf(Recorded annotation) {
-            return List.of();
-        }
-
-        @Override
-        public CallRecorder createRecorder(Recorded annotation, Method method, Class<?> beanClass, Set<String> tagKeys) {
-            return calls::add;
-        }
+        return proxyFactory.getProxy();
     }
 
     /** A class whose method returns whatever type its subclass chooses. */

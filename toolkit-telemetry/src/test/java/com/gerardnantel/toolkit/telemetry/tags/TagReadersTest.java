@@ -108,13 +108,14 @@ class TagReadersTest {
 
     @Test
     void keepsTheOrderAndKeysOfTheTags() {
-        List<TagReader> readers = TagReaders.prepare(trainMethod(), Trainer.class, List.of("job={jobId}", "region=eu"));
+        List<TagReader> readers = TagReaders
+                .prepare(TaggedMethod.withOwnTags(trainMethod(), Trainer.class), List.of("job={jobId}", "region=eu"));
 
         assertThat(readers).extracting(TagReader::key).containsExactly("job", "region");
     }
 
     private static TagReader prepare(String tag) {
-        return TagReaders.prepare(trainMethod(), Trainer.class, List.of(tag)).getFirst();
+        return TagReaders.prepare(TaggedMethod.withOwnTags(trainMethod(), Trainer.class), List.of(tag)).getFirst();
     }
 
     private static Method trainMethod() {
