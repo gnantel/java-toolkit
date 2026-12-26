@@ -10,6 +10,17 @@ public interface CallRecorder extends MethodRecorder {
     /** Records a call that returned or threw. An exception thrown here is logged and doesn't reach the method's caller. */
     void record(CompletedCall call);
 
+    /**
+     * Gives up what is bound to the calling thread when the method has returned a stage, whose completion can be recorded on another
+     * thread. It is called on the calling thread, before the stage is awaited, and only for a stage that is. An exception thrown here is
+     * logged, and the call is then not recorded.
+     *
+     * @return the recorder to use when the stage completes
+     */
+    default CallRecorder detachFromThread() {
+        return this;
+    }
+
     @Override
     default CallRecorder start() {
         return this;

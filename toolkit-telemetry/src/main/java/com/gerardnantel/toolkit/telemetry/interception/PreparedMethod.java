@@ -101,7 +101,8 @@ final class PreparedMethod {
 
     private void recordOnCompletion(StartedCall call, CompletionStage<?> stage) {
         try {
-            stage.whenComplete((value, failure) -> recordEnd(call, value, originalFailure(failure)));
+            StartedCall detachedCall = call.detachFromThread();
+            stage.whenComplete((value, failure) -> recordEnd(detachedCall, value, originalFailure(failure)));
         } catch (Throwable e) {
             logFailure(e);
         }
@@ -123,5 +124,8 @@ final class PreparedMethod {
             CallRecorder callRecorder,
             long startNanos
     ) {
+        private StartedCall detachFromThread() {
+            return new StartedCall(tagsBeforeCall, readTagsAfterCall, callRecorder.detachFromThread(), startNanos);
+        }
     }
 }

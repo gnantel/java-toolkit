@@ -5,10 +5,15 @@ import java.lang.annotation.ElementType;
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
 import java.lang.annotation.Target;
+import java.util.concurrent.CompletionStage;
 
 /**
  * Runs each call of a Spring bean's method in a span of its own, which is a child of the current span. An exception that the method throws
  * is recorded on the span and marks it as an error.
+ *
+ * <p>
+ * If the method returns a {@link CompletionStage}, the span ends when the stage completes, and a stage that fails marks it as an error. The
+ * span is only current until the method returns.
  *
  * <p>
  * It works on calls that go through the Spring proxy, and only on the method of the bean's class, not on that of an interface.

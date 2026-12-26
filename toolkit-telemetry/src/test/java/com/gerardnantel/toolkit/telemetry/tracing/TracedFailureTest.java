@@ -13,6 +13,7 @@ import static org.mockito.Mockito.when;
 import io.micrometer.tracing.Span;
 import io.micrometer.tracing.Tracer;
 import io.micrometer.tracing.Tracer.SpanInScope;
+import java.util.concurrent.CompletableFuture;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -69,6 +70,18 @@ class TracedFailureTest {
         verify(span).end();
     }
 
+    @Test
+    void endsASpanWhoseScopeCannotBeClosedWhenAStageIsReturned() {
+        doThrow(new IllegalStateException("closing failed")).when(scope).close();
+        CompletableFuture<String> greeting = new CompletableFuture<>();
+
+        TracedContext.withoutTracer()
+                .withBean(Tracer.class, () -> tracer)
+                .withBean(Greeter.class)
+                .run(context -> assertThat(context.getBean(Greeter.class).greetLater(greeting)).isSameAs(greeting));
+        verify(span).end();
+    }
+
     private void assertCallsAreUnaffected() {
         TracedContext.withoutTracer()
                 .withBean(Tracer.class, () -> tracer)
@@ -93,6 +106,11 @@ class TracedFailureTest {
         @Traced(tags = "name={name}")
         public String greet(String name) {
             return "Hello " + name;
+        }
+
+        @Traced
+        public CompletableFuture<String> greetLater(CompletableFuture<String> greeting) {
+            return greeting;
         }
 
         @Traced(tags = "mood={this.mood()}")
