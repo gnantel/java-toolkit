@@ -13,7 +13,7 @@ import java.util.concurrent.CompletionStage;
 import org.junit.jupiter.api.Test;
 import org.springframework.aop.framework.ProxyFactory;
 
-/** Tests what a telemetry that awaits stages gets to record. */
+/** Tests what a telemetry gets to record of a method that returns a stage. */
 class AwaitedStageTest {
     private final RecordingTelemetry telemetry = new RecordingTelemetry();
     private final CompletableFuture<String> work = new CompletableFuture<>();
@@ -94,11 +94,6 @@ class AwaitedStageTest {
         @Override
         public List<String> tagsOf(Recorded annotation) {
             return List.of();
-        }
-
-        @Override
-        public boolean awaitsCompletion() {
-            return true;
         }
 
         @Override
