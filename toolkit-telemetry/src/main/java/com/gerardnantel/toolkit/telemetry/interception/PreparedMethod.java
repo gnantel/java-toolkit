@@ -1,5 +1,6 @@
 package com.gerardnantel.toolkit.telemetry.interception;
 
+import com.gerardnantel.toolkit.telemetry.failures.FailureLogLevel;
 import com.gerardnantel.toolkit.telemetry.tags.TagReader;
 import java.lang.reflect.Method;
 import java.time.Duration;
@@ -8,12 +9,10 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.CompletionException;
 import java.util.concurrent.CompletionStage;
-import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import org.aopalliance.intercept.MethodInvocation;
-import org.apache.logging.log4j.Level;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.jspecify.annotations.Nullable;
@@ -34,7 +33,7 @@ final class PreparedMethod {
     private final boolean isStageAwaited;
     private final List<TagReader> readersBeforeCall;
     private final List<TagReader> readersAfterCall;
-    private final AtomicBoolean hasWarned = new AtomicBoolean();
+    private final FailureLogLevel failureLogLevel = new FailureLogLevel();
 
     PreparedMethod(Method method, MethodRecorder methodRecorder, boolean isStageAwaited, List<TagReader> tagReaders) {
         this.method = method;
@@ -113,8 +112,7 @@ final class PreparedMethod {
     }
 
     private void logFailure(Throwable failure) {
-        Level level = hasWarned.getAndSet(true) ? Level.DEBUG : Level.WARN;
-        LOGGER.log(level, "Cannot record a call of {}", method, failure);
+        LOGGER.log(failureLogLevel.next(), "Cannot record a call of {}", method, failure);
     }
 
     /** A call in progress, whose end can be recorded on another thread. */
