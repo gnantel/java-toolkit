@@ -35,8 +35,8 @@ import org.apache.commons.lang3.reflect.TypeUtils;
  * A type argument says what is known about a value that is read, whether it was declared as a wildcard or not. Types are therefore compared
  * as if every argument were one: a {@code List<Job>} is more specific than a {@code List<Object>}.
  */
-final class DeclaredTypes {
-    private DeclaredTypes() {
+final class DeclaredTypeResolver {
+    private DeclaredTypeResolver() {
     }
 
     static Type resolveOnBean(Type typeInMethod, Method method, Class<?> beanClass) {
@@ -107,7 +107,7 @@ final class DeclaredTypes {
         List<Type> bounds = types.flatMap(type -> knownTypesOf(type).stream()).toList();
         Type[] narrowestBounds = bounds.stream()
                 .filter(bound -> isNotNarrowed(bound, bounds))
-                .collect(toMap(DeclaredTypes::rawClass, bound -> bound, (first, repeated) -> first, LinkedHashMap::new))
+                .collect(toMap(DeclaredTypeResolver::rawClass, bound -> bound, (first, repeated) -> first, LinkedHashMap::new))
                 .values()
                 .toArray(Type[]::new);
         return narrowestBounds.length == 1

@@ -263,7 +263,7 @@ class InterfaceAnnotationTest {
                 .withPropertyValues("spring.aop.proxy-target-class=" + isClassProxied)
                 .withBean(
                         Advisor.class,
-                        () -> CallAdvisors.create(telemetry, 0),
+                        () -> CallAdvisorFactory.create(telemetry, 0),
                         definition -> definition.setRole(BeanDefinition.ROLE_INFRASTRUCTURE)
                 );
     }

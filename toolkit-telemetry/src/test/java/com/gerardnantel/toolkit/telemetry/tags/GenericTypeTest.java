@@ -114,7 +114,7 @@ class GenericTypeTest {
     }
 
     private static TagReader prepare(String tag) {
-        return TagReaders.prepare(TaggedMethod.withOwnTags(trainMethod(), Trainer.class), List.of(tag)).getFirst();
+        return TagReaderFactory.prepare(TaggedMethod.withOwnTags(trainMethod(), Trainer.class), List.of(tag)).getFirst();
     }
 
     private static Method trainMethod() {

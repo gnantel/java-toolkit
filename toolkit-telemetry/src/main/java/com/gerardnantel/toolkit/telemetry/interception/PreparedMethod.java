@@ -1,6 +1,6 @@
 package com.gerardnantel.toolkit.telemetry.interception;
 
-import com.gerardnantel.toolkit.telemetry.failures.FailureLogLevel;
+import com.gerardnantel.toolkit.telemetry.failures.FailureLogLevelSelector;
 import com.gerardnantel.toolkit.telemetry.tags.TagReader;
 import java.lang.reflect.Method;
 import java.time.Duration;
@@ -33,7 +33,7 @@ final class PreparedMethod {
     private final boolean isStageAwaited;
     private final List<TagReader> readersBeforeCall;
     private final List<TagReader> readersAfterCall;
-    private final FailureLogLevel failureLogLevel = new FailureLogLevel();
+    private final FailureLogLevelSelector failureLogLevelSelector = new FailureLogLevelSelector();
 
     PreparedMethod(Method method, MethodRecorder methodRecorder, boolean isStageAwaited, List<TagReader> tagReaders) {
         this.method = method;
@@ -112,7 +112,7 @@ final class PreparedMethod {
     }
 
     private void logFailure(Throwable failure) {
-        LOGGER.log(failureLogLevel.next(), "Cannot record a call of {}", method, failure);
+        LOGGER.log(failureLogLevelSelector.next(), "Cannot record a call of {}", method, failure);
     }
 
     /** A call in progress, whose end can be recorded on another thread. */

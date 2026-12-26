@@ -38,7 +38,7 @@ class TracedMetricsTest {
     }
 
     private static ApplicationContextRunner contextWithMetrics() {
-        return TracedContext.withRecordingTracer()
+        return TracedContextFactory.withRecordingTracer()
                 .withConfiguration(AutoConfigurations.of(MetricsAutoConfiguration.class))
                 .withBean(SimpleMeterRegistry.class)
                 .withBean(Trainer.class);

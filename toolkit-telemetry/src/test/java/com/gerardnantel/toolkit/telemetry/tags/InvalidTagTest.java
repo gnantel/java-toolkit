@@ -41,21 +41,21 @@ class InvalidTagTest {
             }
     )
     void rejectsTheTag(String tag, String reason) {
-        assertThatIllegalArgumentException().isThrownBy(() -> prepare(jobsMethod("find"), tag))
+        assertThatIllegalArgumentException().isThrownBy(() -> prepare(jobServiceMethod("find"), tag))
                 .withMessageContaining(tag)
-                .withMessageContaining("Jobs.find(")
+                .withMessageContaining("JobService.find(")
                 .withMessageContaining(reason);
     }
 
     @Test
     void rejectsTheReturnValueOfAVoidMethod() {
-        assertThatIllegalArgumentException().isThrownBy(() -> prepare(jobsMethod("save"), "job={return}"))
+        assertThatIllegalArgumentException().isThrownBy(() -> prepare(jobServiceMethod("save"), "job={return}"))
                 .withMessageContaining("the method returns nothing");
     }
 
     @Test
     void rejectsARepeatedKey() {
-        assertThatIllegalArgumentException().isThrownBy(() -> prepare(jobsMethod("find"), "job={jobId}", "job=other"))
+        assertThatIllegalArgumentException().isThrownBy(() -> prepare(jobServiceMethod("find"), "job={jobId}", "job=other"))
                 .withMessageContaining("job=other")
                 .withMessageContaining("already used");
     }
@@ -65,17 +65,17 @@ class InvalidTagTest {
         Method concat = String.class.getMethod("concat", String.class);
 
         assertThatIllegalArgumentException()
-                .isThrownBy(() -> TagReaders.prepare(TaggedMethod.withOwnTags(concat, String.class), List.of("text={str}")))
+                .isThrownBy(() -> TagReaderFactory.prepare(TaggedMethod.withOwnTags(concat, String.class), List.of("text={str}")))
                 .withMessageContaining("compile the class with -parameters");
     }
 
     private static void prepare(Method method, String... tags) {
-        TagReaders.prepare(TaggedMethod.withOwnTags(method, Jobs.class), List.of(tags));
+        TagReaderFactory.prepare(TaggedMethod.withOwnTags(method, JobService.class), List.of(tags));
     }
 
-    private static Method jobsMethod(String name) {
+    private static Method jobServiceMethod(String name) {
         try {
-            return Jobs.class.getDeclaredMethod(name, String.class, List.class, Jobs.class);
+            return JobService.class.getDeclaredMethod(name, String.class, List.class, JobService.class);
         } catch (NoSuchMethodException e) {
             throw new AssertionError(e);
         }
@@ -83,14 +83,14 @@ class InvalidTagTest {
 
     /** A bean with members that tags can't use. */
     @SuppressWarnings("unused")
-    private static final class Jobs {
+    private static final class JobService {
         private static final int LIMIT = 10;
 
-        String find(String jobId, List<String> items, Jobs other) {
+        String find(String jobId, List<String> items, JobService other) {
             return jobId;
         }
 
-        void save(String jobId, List<String> items, Jobs other) {
+        void save(String jobId, List<String> items, JobService other) {
         }
 
         String cancel() {

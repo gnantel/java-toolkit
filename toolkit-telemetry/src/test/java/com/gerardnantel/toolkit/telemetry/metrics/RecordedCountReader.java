@@ -13,12 +13,12 @@ import java.util.stream.StreamSupport;
  * Reads the counters and timers named {@code jobs} of a registry as text such as <code>jobs{error=false, status=done}</code>, with its
  * count.
  */
-final class RecordedCounts {
-    private RecordedCounts() {
+final class RecordedCountReader {
+    private RecordedCountReader() {
     }
 
     static Map<String, Integer> ofJobs(MeterRegistry registry) {
-        return registry.find("jobs").meters().stream().collect(toMap(RecordedCounts::describe, RecordedCounts::count));
+        return registry.find("jobs").meters().stream().collect(toMap(RecordedCountReader::describe, RecordedCountReader::count));
     }
 
     private static String describe(Meter meter) {

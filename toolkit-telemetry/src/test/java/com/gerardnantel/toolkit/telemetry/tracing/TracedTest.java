@@ -43,7 +43,7 @@ class TracedTest {
 
     @Test
     void restoresThePreviousSpanAfterTheCall() {
-        TracedContext.withRecordingTracer().withBean(Trainer.class).run(context -> {
+        TracedContextFactory.withRecordingTracer().withBean(Trainer.class).run(context -> {
             context.getBean(Trainer.class).named();
             assertThat(context.getBean(Tracer.class).currentSpan()).isNull();
 
@@ -97,7 +97,7 @@ class TracedTest {
 
     private static List<SpanData> spansAfter(Consumer<Trainer> calls) {
         List<SpanData> spans = new ArrayList<>();
-        TracedContext.withRecordingTracer().withBean(Trainer.class).run(context -> {
+        TracedContextFactory.withRecordingTracer().withBean(Trainer.class).run(context -> {
             calls.accept(context.getBean(Trainer.class));
             spans.addAll(context.getBean(RecordedSpans.class).all());
         });

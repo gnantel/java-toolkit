@@ -30,7 +30,7 @@ final class TimedTelemetry extends MetricTelemetry<Timed> {
 
     @Override
     String metricNameOf(Timed timed, Method method, Class<?> beanClass) {
-        return MetricNames.nameOf(timed.value(), method, DEFAULT_NAME_SUFFIX, beanClass);
+        return MetricNameResolver.nameOf(timed.value(), method, DEFAULT_NAME_SUFFIX, beanClass);
     }
 
     @Override

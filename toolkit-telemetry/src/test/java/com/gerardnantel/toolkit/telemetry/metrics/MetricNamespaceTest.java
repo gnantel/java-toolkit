@@ -73,15 +73,15 @@ class MetricNamespaceTest {
 
     @Test
     void stopsTheApplicationFromStartingWhenBlank() {
-        contextWith(BlankNamespace.class).run(
+        contextWith(ServiceWithBlankNamespace.class).run(
                 context -> assertThat(context).getFailure()
-                        .hasMessageContaining("the @MetricNamespace of " + BlankNamespace.class + " is blank")
+                        .hasMessageContaining("the @MetricNamespace of " + ServiceWithBlankNamespace.class + " is blank")
         );
     }
 
     /** A bean whose class has a namespace without text. */
     @MetricNamespace(" ")
-    static class BlankNamespace extends PlainService {
+    static class ServiceWithBlankNamespace extends PlainService {
     }
 
     private Map<String, Integer> countsAfterCalling(Class<?>... beanClasses) {
@@ -108,7 +108,7 @@ class MetricNamespaceTest {
     }
 
     private ApplicationContextRunner contextWith(Class<?>... beanClasses) {
-        ApplicationContextRunner contextRunner = MetricsContext.withRegistry()
+        ApplicationContextRunner contextRunner = MetricsContextFactory.withRegistry()
                 .withPropertyValues("spring.aop.proxy-target-class=" + isClassProxied);
         for (Class<?> beanClass : List.of(beanClasses)) {
             contextRunner = contextRunner.withBean(beanClass.getSimpleName(), beanClass);

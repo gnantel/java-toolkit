@@ -103,7 +103,7 @@ class AwaitedStageTest {
     private Object recordingProxyOf(Object target, boolean isClassProxied) {
         ProxyFactory proxyFactory = new ProxyFactory(target);
         proxyFactory.setProxyTargetClass(isClassProxied);
-        proxyFactory.addAdvisor(CallAdvisors.create(telemetry, 0));
+        proxyFactory.addAdvisor(CallAdvisorFactory.create(telemetry, 0));
         return proxyFactory.getProxy();
     }
 

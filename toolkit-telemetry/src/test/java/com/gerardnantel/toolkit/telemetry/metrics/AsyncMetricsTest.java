@@ -34,12 +34,12 @@ class AsyncMetricsTest {
         runWithTrainer((trainer, registry) -> {
             CompletableFuture<Job> returned = trainer.train(progress, () -> training);
             assertThat(returned).isSameAs(training);
-            assertThat(RecordedCounts.ofJobs(registry)).isEmpty();
+            assertThat(RecordedCountReader.ofJobs(registry)).isEmpty();
 
             progress.state = "trained";
             training.complete(new Job("done"));
 
-            assertThat(RecordedCounts.ofJobs(registry)).containsOnly(Map.entry(SUCCESS, 1));
+            assertThat(RecordedCountReader.ofJobs(registry)).containsOnly(Map.entry(SUCCESS, 1));
         });
     }
 
@@ -53,7 +53,7 @@ class AsyncMetricsTest {
             training.completeExceptionally(failure);
 
             assertThat(catchThrowable(returned::join)).isInstanceOf(CompletionException.class).cause().isSameAs(failure);
-            assertThat(RecordedCounts.ofJobs(registry)).containsOnly(Map.entry(FAILURE, 1));
+            assertThat(RecordedCountReader.ofJobs(registry)).containsOnly(Map.entry(FAILURE, 1));
         });
     }
 
@@ -65,7 +65,7 @@ class AsyncMetricsTest {
             returned.cancel(true);
 
             assertThat(training).isCancelled();
-            assertThat(RecordedCounts.ofJobs(registry)).containsOnly(Map.entry(FAILURE, 1));
+            assertThat(RecordedCountReader.ofJobs(registry)).containsOnly(Map.entry(FAILURE, 1));
         });
     }
 
@@ -76,7 +76,7 @@ class AsyncMetricsTest {
         runWithTrainer((trainer, registry) -> {
             assertThat(trainer.train(progress, () -> training)).isSameAs(training);
 
-            assertThat(RecordedCounts.ofJobs(registry))
+            assertThat(RecordedCountReader.ofJobs(registry))
                     .containsOnly(Map.entry("jobs{after=idle, before=idle, error=false, status=done}", 1));
         });
     }
@@ -91,7 +91,7 @@ class AsyncMetricsTest {
             }));
 
             assertThat(thrown).isSameAs(failure);
-            assertThat(RecordedCounts.ofJobs(registry))
+            assertThat(RecordedCountReader.ofJobs(registry))
                     .containsOnly(Map.entry("jobs{after=idle, before=idle, error=true, status=none}", 1));
         });
     }
@@ -101,13 +101,13 @@ class AsyncMetricsTest {
         runWithTrainer((trainer, registry) -> {
             assertThat(trainer.train(progress, () -> null)).isNull();
 
-            assertThat(RecordedCounts.ofJobs(registry))
+            assertThat(RecordedCountReader.ofJobs(registry))
                     .containsOnly(Map.entry("jobs{after=idle, before=idle, error=false, status=none}", 1));
         });
     }
 
     private void runWithTrainer(BiConsumer<Trainer, MeterRegistry> test) {
-        MetricsContext.withRegistry()
+        MetricsContextFactory.withRegistry()
                 .withBean(trainerClass)
                 .run(context -> test.accept(context.getBean(Trainer.class), context.getBean(MeterRegistry.class)));
     }

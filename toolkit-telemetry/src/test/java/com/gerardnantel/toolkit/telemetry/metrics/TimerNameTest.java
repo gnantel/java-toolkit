@@ -10,7 +10,7 @@ class TimerNameTest {
 
     @Test
     void isTheNameOfTheMethodWithASuffixByDefault() {
-        MetricsContext.withRegistry().withBean(Trainer.class).run(context -> {
+        MetricsContextFactory.withRegistry().withBean(Trainer.class).run(context -> {
             context.getBean(Trainer.class).trainModel();
 
             assertThat(context.getBean(MeterRegistry.class).get("train_model_duration").timer().count()).isEqualTo(1);
@@ -19,7 +19,7 @@ class TimerNameTest {
 
     @Test
     void differsFromThatOfACounterOfAMethodWithTheSameName() {
-        MetricsContext.withRegistry().withBean(Trainer.class).withBean(CountedTrainer.class).run(context -> {
+        MetricsContextFactory.withRegistry().withBean(Trainer.class).withBean(CountedTrainer.class).run(context -> {
             context.getBean(Trainer.class).trainModel();
             context.getBean(CountedTrainer.class).trainModel();
 
@@ -45,7 +45,7 @@ class TimerNameTest {
 
     @Test
     void startsWithTheNamespace() {
-        MetricsContext.withRegistry().withBean(TrainingService.class).run(context -> {
+        MetricsContextFactory.withRegistry().withBean(TrainingService.class).run(context -> {
             TrainingService service = context.getBean(TrainingService.class);
             service.trainModel();
             service.evaluate();

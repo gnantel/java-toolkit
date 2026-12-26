@@ -119,7 +119,7 @@ class AsyncTracedTest {
     }
 
     private static void runWithTrainer(Consumer<ApplicationContext> test) {
-        TracedContext.withRecordingTracer().withBean(Trainer.class).run(test::accept);
+        TracedContextFactory.withRecordingTracer().withBean(Trainer.class).run(test::accept);
     }
 
     private static CompletableFuture<String> train(ApplicationContext context, Supplier<@Nullable CompletableFuture<String>> work) {

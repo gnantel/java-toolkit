@@ -10,18 +10,18 @@ class TimedAndCountedTest {
 
     @Test
     void stopTheApplicationFromStartingOnTheSameMethod() {
-        MetricsContext.withRegistry()
-                .withBean(BothOnOneMethod.class)
+        MetricsContextFactory.withRegistry()
+                .withBean(BeanWithTimedAndCountedMethod.class)
                 .run(
                         context -> assertThat(context).getFailure()
-                                .hasMessageContaining("BothOnOneMethod.train(")
+                                .hasMessageContaining("BeanWithTimedAndCountedMethod.train(")
                                 .hasMessageContaining("@Timed and @Counted can't be combined")
                                 .hasMessageContaining("Keep @Timed, which counts the calls too")
                 );
     }
 
     /** A bean with a method that has both annotations, with different names and tags. */
-    static class BothOnOneMethod {
+    static class BeanWithTimedAndCountedMethod {
         @Timed(value = "training.duration", tags = "region=eu")
         @Counted(value = "training.jobs", tags = "size={size}")
         public void train(String size) {
@@ -30,8 +30,8 @@ class TimedAndCountedTest {
 
     @Test
     void canBeUsedOnDifferentMethodsOfABean() {
-        MetricsContext.withRegistry().withBean(OneOnEachMethod.class).run(context -> {
-            OneOnEachMethod bean = context.getBean(OneOnEachMethod.class);
+        MetricsContextFactory.withRegistry().withBean(BeanWithSeparateTimedAndCountedMethods.class).run(context -> {
+            BeanWithSeparateTimedAndCountedMethods bean = context.getBean(BeanWithSeparateTimedAndCountedMethods.class);
             bean.train();
             bean.cancel();
 
@@ -43,7 +43,7 @@ class TimedAndCountedTest {
     }
 
     /** A bean with a timed and a counted method. */
-    static class OneOnEachMethod {
+    static class BeanWithSeparateTimedAndCountedMethods {
         @Timed
         public void train() {
         }

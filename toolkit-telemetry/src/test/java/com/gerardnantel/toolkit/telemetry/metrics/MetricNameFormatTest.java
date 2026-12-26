@@ -15,8 +15,8 @@ class MetricNameFormatTest {
 
     @Test
     void acceptsSeveralPartsInTheNamespaceAndTheName() {
-        MetricsContext.withRegistry().withBean(DottedNames.class).run(context -> {
-            context.getBean(DottedNames.class).train();
+        MetricsContextFactory.withRegistry().withBean(BeanWithDottedNames.class).run(context -> {
+            context.getBean(BeanWithDottedNames.class).train();
 
             assertThat(context.getBean(MeterRegistry.class).get("app.training.jobs_v2.done").counter().count()).isEqualTo(1);
         });
@@ -24,7 +24,7 @@ class MetricNameFormatTest {
 
     /** A bean whose namespace and metric both have several parts. */
     @MetricNamespace("app.training")
-    static class DottedNames {
+    static class BeanWithDottedNames {
         @Counted("jobs_v2.done")
         public void train() {
         }
@@ -33,7 +33,7 @@ class MetricNameFormatTest {
     @ParameterizedTest
     @MethodSource("beansWithAnInvalidName")
     void rejectsAnInvalidName(Class<?> beanClass, String invalidName) {
-        MetricsContext.withRegistry()
+        MetricsContextFactory.withRegistry()
                 .withBean(beanClass)
                 .run(
                         context -> assertThat(context).getFailure()
@@ -46,17 +46,17 @@ class MetricNameFormatTest {
 
     static Stream<Arguments> beansWithAnInvalidName() {
         return Stream.of(
-                arguments(NamespaceWithSpace.class, "my training.train"),
-                arguments(NamespaceWithEmptyPart.class, "training..train"),
-                arguments(NameWithHyphen.class, "training-jobs"),
-                arguments(NameWithLeadingDigit.class, "training.1st"),
-                arguments(MethodWithDollar.class, "train_$_model")
+                arguments(BeanWithSpaceInNamespace.class, "my training.train"),
+                arguments(BeanWithEmptyNamespacePart.class, "training..train"),
+                arguments(BeanWithHyphenInName.class, "training-jobs"),
+                arguments(BeanWithLeadingDigitInName.class, "training.1st"),
+                arguments(BeanWithDollarInMethodName.class, "train_$_model")
         );
     }
 
     /** A bean whose namespace has a space. */
     @MetricNamespace("my training")
-    static class NamespaceWithSpace {
+    static class BeanWithSpaceInNamespace {
         @Counted
         public void train() {
         }
@@ -64,28 +64,28 @@ class MetricNameFormatTest {
 
     /** A bean whose namespace ends with a dot. */
     @MetricNamespace("training.")
-    static class NamespaceWithEmptyPart {
+    static class BeanWithEmptyNamespacePart {
         @Counted
         public void train() {
         }
     }
 
     /** A bean whose explicit name has a hyphen. */
-    static class NameWithHyphen {
+    static class BeanWithHyphenInName {
         @Counted("training-jobs")
         public void train() {
         }
     }
 
     /** A bean whose explicit name has a part that starts with a digit. */
-    static class NameWithLeadingDigit {
+    static class BeanWithLeadingDigitInName {
         @Counted("training.1st")
         public void train() {
         }
     }
 
     /** A bean whose method has a name that doesn't make a valid metric name. */
-    static class MethodWithDollar {
+    static class BeanWithDollarInMethodName {
         @Counted
         public void train$model() {
         }

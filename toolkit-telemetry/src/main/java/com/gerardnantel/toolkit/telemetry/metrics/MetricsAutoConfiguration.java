@@ -1,6 +1,6 @@
 package com.gerardnantel.toolkit.telemetry.metrics;
 
-import com.gerardnantel.toolkit.telemetry.interception.CallAdvisors;
+import com.gerardnantel.toolkit.telemetry.interception.CallAdvisorFactory;
 import com.gerardnantel.toolkit.telemetry.interception.CallInterceptionRegistrar;
 import io.micrometer.core.instrument.MeterRegistry;
 import org.springframework.aop.Advisor;
@@ -35,12 +35,12 @@ public final class MetricsAutoConfiguration {
     @Bean
     @Role(BeanDefinition.ROLE_INFRASTRUCTURE)
     static Advisor countedAdvisor(ObjectProvider<MeterRegistry> meterRegistry) {
-        return CallAdvisors.create(new CountedTelemetry(SingletonSupplier.of(meterRegistry::getObject)), ORDER);
+        return CallAdvisorFactory.create(new CountedTelemetry(SingletonSupplier.of(meterRegistry::getObject)), ORDER);
     }
 
     @Bean
     @Role(BeanDefinition.ROLE_INFRASTRUCTURE)
     static Advisor timedAdvisor(ObjectProvider<MeterRegistry> meterRegistry) {
-        return CallAdvisors.create(new TimedTelemetry(SingletonSupplier.of(meterRegistry::getObject)), ORDER);
+        return CallAdvisorFactory.create(new TimedTelemetry(SingletonSupplier.of(meterRegistry::getObject)), ORDER);
     }
 }

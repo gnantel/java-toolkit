@@ -29,11 +29,11 @@ import org.apache.commons.lang3.ClassUtils;
  * those of its interfaces. They all run the same code, but the next step needs the most specific return type. A class's own declaration has
  * it, while interfaces that don't extend each other can declare it in any order.
  */
-final class StepAccessors {
-    private static final MethodHandle MAP_GET = KnownMethods.findVirtual(Map.class, "get", Object.class, Object.class);
+final class StepAccessorFinder {
+    private static final MethodHandle MAP_GET = MethodHandleFinder.findVirtual(Map.class, "get", Object.class, Object.class);
     private static final Type MAP_VALUE_TYPE = Map.class.getTypeParameters()[1];
 
-    private StepAccessors() {
+    private StepAccessorFinder() {
     }
 
     static Optional<Accessor> find(Type type, Step step, boolean canCallPrivateMethods) {
@@ -48,7 +48,7 @@ final class StepAccessors {
     }
 
     private static Optional<Accessor> findNarrowest(Type type, Function<Type, Optional<Accessor>> findOnKnownType) {
-        return DeclaredTypes.knownTypesOf(type)
+        return DeclaredTypeResolver.knownTypesOf(type)
                 .stream()
                 .flatMap(knownType -> findOnKnownType.apply(knownType).stream())
                 .reduce(Accessor::orNarrower);
@@ -59,13 +59,13 @@ final class StepAccessors {
                 .flatMap(ancestor -> declaredMethod(ancestor, name))
                 .filter(method -> isReadable(method, canCallPrivateMethods))
                 .toList();
-        return accessMethods(type, declarations, StepAccessors::isWrittenInClass).findFirst()
-                .or(() -> accessMethods(type, declarations, StepAccessors::isWrittenInInterface).reduce(Accessor::orNarrower))
+        return accessMethods(type, declarations, StepAccessorFinder::isWrittenInClass).findFirst()
+                .or(() -> accessMethods(type, declarations, StepAccessorFinder::isWrittenInInterface).reduce(Accessor::orNarrower))
                 .or(() -> accessMethods(type, declarations, Method::isBridge).findFirst());
     }
 
     private static Stream<Class<?>> lineage(Type type) {
-        Iterable<Class<?>> ancestors = ClassUtils.hierarchy(DeclaredTypes.rawClass(type), ClassUtils.Interfaces.INCLUDE);
+        Iterable<Class<?>> ancestors = ClassUtils.hierarchy(DeclaredTypeResolver.rawClass(type), ClassUtils.Interfaces.INCLUDE);
         return Stream.concat(StreamSupport.stream(ancestors.spliterator(), false), Stream.of(Object.class));
     }
 
@@ -99,7 +99,7 @@ final class StepAccessors {
 
     private static Optional<Accessor> accessMethod(Type type, Method method) {
         try {
-            Type returnType = DeclaredTypes.resolve(method.getGenericReturnType(), type, method.getDeclaringClass());
+            Type returnType = DeclaredTypeResolver.resolve(method.getGenericReturnType(), type, method.getDeclaringClass());
             return Optional.of(toAccessor(lookupIn(method.getDeclaringClass()).unreflect(method), returnType));
         } catch (IllegalAccessException e) {
             return Optional.empty();
@@ -131,15 +131,15 @@ final class StepAccessors {
     }
 
     private static Optional<Accessor> findMapKey(Type type, String key) {
-        if (Map.class.isAssignableFrom(DeclaredTypes.rawClass(type))) {
-            Type valueType = DeclaredTypes.resolve(MAP_VALUE_TYPE, type, Map.class);
+        if (Map.class.isAssignableFrom(DeclaredTypeResolver.rawClass(type))) {
+            Type valueType = DeclaredTypeResolver.resolve(MAP_VALUE_TYPE, type, Map.class);
             return Optional.of(toAccessor(MethodHandles.insertArguments(MAP_GET, 1, key), valueType));
         }
         return Optional.empty();
     }
 
     private static Optional<Accessor> findRecordComponent(Type type, String name) {
-        return Stream.ofNullable(DeclaredTypes.rawClass(type).getRecordComponents())
+        return Stream.ofNullable(DeclaredTypeResolver.rawClass(type).getRecordComponents())
                 .flatMap(Arrays::stream)
                 .filter(component -> component.getName().equals(name))
                 .map(RecordComponent::getAccessor)
@@ -152,7 +152,7 @@ final class StepAccessors {
     }
 
     private static Optional<Accessor> findBooleanGetter(Type type, String name, boolean canCallPrivateMethods) {
-        return findMethod(type, "is" + capitalize(name), canCallPrivateMethods).filter(StepAccessors::isBoolean);
+        return findMethod(type, "is" + capitalize(name), canCallPrivateMethods).filter(StepAccessorFinder::isBoolean);
     }
 
     private static boolean isBoolean(Accessor accessor) {
@@ -177,7 +177,7 @@ final class StepAccessors {
 
     private static Optional<Accessor> accessField(Type type, Field field) {
         try {
-            Type fieldType = DeclaredTypes.resolve(field.getGenericType(), type, field.getDeclaringClass());
+            Type fieldType = DeclaredTypeResolver.resolve(field.getGenericType(), type, field.getDeclaringClass());
             return Optional.of(toAccessor(lookupIn(field.getDeclaringClass()).unreflectGetter(field), fieldType));
         } catch (IllegalAccessException e) {
             return Optional.empty();

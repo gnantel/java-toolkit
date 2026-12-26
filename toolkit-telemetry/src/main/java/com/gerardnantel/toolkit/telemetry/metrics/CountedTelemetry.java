@@ -26,7 +26,7 @@ final class CountedTelemetry extends MetricTelemetry<Counted> {
 
     @Override
     String metricNameOf(Counted counted, Method method, Class<?> beanClass) {
-        return MetricNames.nameOf(counted.value(), method, "", beanClass);
+        return MetricNameResolver.nameOf(counted.value(), method, "", beanClass);
     }
 
     @Override

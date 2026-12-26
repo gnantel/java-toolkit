@@ -18,7 +18,7 @@ class StageValueTest {
     @ParameterizedTest
     @ValueSource(strings = {"future", "stage", "wildcard", "subclass", "inherited", "severalBounds", "raw"})
     void readsTheValueOfTheStage(String methodName) {
-        assertThat(prepare(methodName, "job={return.name}").read(new Jobs(), new Object[0], JOB)).contains("job-1");
+        assertThat(prepare(methodName, "job={return.name}").read(new JobService(), new Object[0], JOB)).contains("job-1");
     }
 
     @ParameterizedTest
@@ -35,9 +35,12 @@ class StageValueTest {
     }
 
     private static TagReader prepare(String methodName, String tag) {
-        return Arrays.stream(Jobs.class.getMethods())
+        return Arrays.stream(JobService.class.getMethods())
                 .filter(method -> method.getName().equals(methodName))
-                .map(method -> TagReaders.prepareForCompletion(TaggedMethod.withOwnTags(method, Jobs.class), List.of(tag)).getFirst())
+                .map(
+                        method -> TagReaderFactory.prepareForCompletion(TaggedMethod.withOwnTags(method, JobService.class), List.of(tag))
+                                .getFirst()
+                )
                 .findFirst()
                 .orElseThrow();
     }
@@ -57,8 +60,8 @@ class StageValueTest {
         }
     }
 
-    /** Methods that return a stage, none of which is called. */
-    static class Jobs extends Source<CompletableFuture<Job>> {
+    /** A bean whose methods return a stage. The tests call none of them. */
+    static class JobService extends Source<CompletableFuture<Job>> {
         public CompletableFuture<Job> future() {
             return new CompletableFuture<>();
         }

@@ -63,9 +63,9 @@ final class PathCompiler {
         if (methodWithDeclaredTypes.getReturnType() == void.class) {
             throw newIllegalArgument("the method returns nothing");
         }
-        Type returnType = DeclaredTypes
+        Type returnType = DeclaredTypeResolver
                 .resolveOnBean(methodWithDeclaredTypes.getGenericReturnType(), methodWithDeclaredTypes, taggedMethod.beanClass());
-        return new Accessor(selectFromCall(RETURN_VALUE), isStageAwaited ? ReturnedStage.valueType(returnType) : returnType);
+        return new Accessor(selectFromCall(RETURN_VALUE), isStageAwaited ? ReturnedStageInspector.valueType(returnType) : returnType);
     }
 
     private Accessor accessParameter(String name) {
@@ -75,7 +75,7 @@ final class PathCompiler {
         MethodHandle argumentGetter = MethodHandles.insertArguments(elementGetter, 1, index);
         return new Accessor(
                 MethodHandles.filterReturnValue(selectFromCall(ARGUMENTS), argumentGetter),
-                DeclaredTypes.resolveOnBean(
+                DeclaredTypeResolver.resolveOnBean(
                         methodWithDeclaredTypes.getGenericParameterTypes()[index],
                         methodWithDeclaredTypes,
                         taggedMethod.beanClass()
@@ -100,14 +100,14 @@ final class PathCompiler {
 
     private static Accessor accessStep(Type type, Step step, boolean isOnInstance) {
         if (type == Object.class) {
-            return RuntimeStep.accessor(step);
+            return RuntimeStepReader.accessor(step);
         }
-        return StepAccessors.find(type, step, isOnInstance)
+        return StepAccessorFinder.find(type, step, isOnInstance)
                 .orElseThrow(() -> newIllegalArgument("{} has no {}", describe(type), describe(step)));
     }
 
     private static String describe(Type type) {
-        return DeclaredTypes.knownTypesOf(type).stream().map(Type::getTypeName).collect(joining(" & "));
+        return DeclaredTypeResolver.knownTypesOf(type).stream().map(Type::getTypeName).collect(joining(" & "));
     }
 
     private static String describe(Step step) {

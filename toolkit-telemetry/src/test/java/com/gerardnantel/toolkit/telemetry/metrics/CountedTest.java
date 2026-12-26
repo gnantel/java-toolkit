@@ -26,10 +26,10 @@ class CountedTest {
 
     @Test
     void countsEachCallWithItsLiteralParameterFieldAndReturnTags() {
-        assertThat(countsAfter(jobs -> {
-            jobs.train("small", 1);
-            jobs.train("small", 2);
-            jobs.train("large", 3);
+        assertThat(countsAfter(jobService -> {
+            jobService.train("small", 1);
+            jobService.train("small", 2);
+            jobService.train("large", 3);
         })).containsOnly(
                 Map.entry("jobs{error=false, model=small-model, owner=ada, region=eu, size=small}", 2),
                 Map.entry("jobs{error=false, model=large-model, owner=ada, region=eu, size=large}", 1)
@@ -38,14 +38,14 @@ class CountedTest {
 
     @Test
     void readsFieldsBeforeOrAfterTheCall() {
-        assertThat(countsAfter(Jobs::finish)).containsOnly(
+        assertThat(countsAfter(JobService::finish)).containsOnly(
                 Map.entry("jobs{after=finished, before=idle, default=idle, error=false}", 1)
         );
     }
 
     @Test
     void readsTheTextOfATagBeforeTheCallChangesTheObject() {
-        assertThat(countsAfter(jobs -> jobs.drain(new ArrayList<>(List.of("a"))))).containsOnly(
+        assertThat(countsAfter(jobService -> jobService.drain(new ArrayList<>(List.of("a"))))).containsOnly(
                 Map.entry("jobs{after=[], before=[a], error=false}", 1)
         );
     }
@@ -54,48 +54,48 @@ class CountedTest {
     void countsACallThatThrowsAndRethrowsItsException() {
         Exception failure = new Exception("broken");
 
-        assertThat(countsAfter(jobs -> assertThat(catchThrowable(() -> jobs.fail(failure))).isSameAs(failure))).containsOnly(
+        assertThat(countsAfter(jobService -> assertThat(catchThrowable(() -> jobService.fail(failure))).isSameAs(failure))).containsOnly(
                 Map.entry("jobs{error=true, message=broken, result=none}", 1)
         );
     }
 
     @Test
     void countsATagWithoutAValueAsNone() {
-        assertThat(countsAfter(jobs -> jobs.fetch(null))).containsOnly(Map.entry("jobs{error=false, id=none, result=none}", 1));
+        assertThat(countsAfter(jobService -> jobService.fetch(null))).containsOnly(Map.entry("jobs{error=false, id=none, result=none}", 1));
     }
 
     @Test
     void countsACallMadeThroughAGenericInterfaceMethod() {
-        assertThat(countsAfter(jobs -> jobs.accept("text"))).containsOnly(Map.entry("jobs{error=false, length=4}", 1));
+        assertThat(countsAfter(jobService -> jobService.accept("text"))).containsOnly(Map.entry("jobs{error=false, length=4}", 1));
     }
 
     @Test
     void ignoresMethodsWithoutTheAnnotation() {
-        assertThat(countsAfter(Jobs::ignored)).isEmpty();
+        assertThat(countsAfter(JobService::ignored)).isEmpty();
     }
 
     @Test
     void countsACallOfAMethodThatIsAnnotatedOnTheInterface() {
-        assertThat(countsAfter(Jobs::annotatedOnTheInterface)).containsOnly(Map.entry("jobs{error=false}", 1));
+        assertThat(countsAfter(JobService::annotatedOnTheInterface)).containsOnly(Map.entry("jobs{error=false}", 1));
     }
 
-    private Map<String, Integer> countsAfter(Consumer<Jobs> calls) {
+    private Map<String, Integer> countsAfter(Consumer<JobService> calls) {
         List<Map<String, Integer>> counts = new ArrayList<>();
-        MetricsContext.withRegistry()
-                .withBean(CountedJobs.class)
+        MetricsContextFactory.withRegistry()
+                .withBean(CountedJobService.class)
                 .withPropertyValues("spring.aop.proxy-target-class=" + isClassProxied)
                 .run(context -> {
-                    Jobs jobs = context.getBean(Jobs.class);
-                    assertThat(AopUtils.isCglibProxy(jobs)).isEqualTo(isClassProxied);
-                    assertThat(AopUtils.isAopProxy(jobs)).isTrue();
-                    calls.accept(jobs);
-                    counts.add(RecordedCounts.ofJobs(context.getBean(MeterRegistry.class)));
+                    JobService jobService = context.getBean(JobService.class);
+                    assertThat(AopUtils.isCglibProxy(jobService)).isEqualTo(isClassProxied);
+                    assertThat(AopUtils.isAopProxy(jobService)).isTrue();
+                    calls.accept(jobService);
+                    counts.add(RecordedCountReader.ofJobs(context.getBean(MeterRegistry.class)));
                 });
         return counts.getFirst();
     }
 
     /** The interface of a bean, which has a generic parent so that the compiler generates a bridge method. */
-    interface Jobs extends Consumer<String> {
+    interface JobService extends Consumer<String> {
         Result train(String size, int epochs);
 
         void finish();
@@ -120,7 +120,7 @@ class CountedTest {
 
     /** A bean with counted methods. */
     @SuppressWarnings("unused")
-    static class CountedJobs implements Jobs {
+    static class CountedJobService implements JobService {
         private final String owner = "ada";
         private String state = "idle";
 

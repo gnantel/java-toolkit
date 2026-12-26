@@ -6,9 +6,9 @@ import static java.util.stream.Collectors.toSet;
 import static java.util.stream.Collectors.toUnmodifiableMap;
 import static org.apache.commons.lang3.ObjectUtils.isNotEmpty;
 
-import com.gerardnantel.toolkit.telemetry.tags.ReturnedStage;
+import com.gerardnantel.toolkit.telemetry.tags.ReturnedStageInspector;
 import com.gerardnantel.toolkit.telemetry.tags.TagReader;
-import com.gerardnantel.toolkit.telemetry.tags.TagReaders;
+import com.gerardnantel.toolkit.telemetry.tags.TagReaderFactory;
 import com.gerardnantel.toolkit.telemetry.tags.TaggedMethod;
 import java.lang.annotation.Annotation;
 import java.lang.reflect.Method;
@@ -24,24 +24,24 @@ import org.springframework.core.MethodClassKey;
 import org.springframework.util.ClassUtils;
 
 /**
- * The methods with one telemetry annotation, prepared once per bean class.
+ * Prepares the methods with one telemetry annotation, once per bean class, and looks them up.
  *
  * <p>
- * They are kept by the method that runs, which can implement the annotated one. A call can arrive through another method, such as that of
- * an interface, so what is prepared for each called method is remembered too.
+ * The methods are kept by the method that runs, which can implement the annotated one. A call can arrive through another method, such as
+ * that of an interface, so what is prepared for each called method is remembered too.
  */
-final class PreparedMethods<A extends Annotation> {
+final class PreparedMethodRegistry<A extends Annotation> {
     private static final int NOT_INTERCEPTABLE = Modifier.PRIVATE | Modifier.STATIC | Modifier.FINAL;
 
     private final CallTelemetry<A> telemetry;
     private final Map<Class<?>, Map<Method, PreparedMethod>> methodsByBeanClass = new ConcurrentHashMap<>();
     private final Map<MethodClassKey, Optional<PreparedMethod>> methodsByCalledMethod = new ConcurrentHashMap<>();
 
-    PreparedMethods(CallTelemetry<A> telemetry) {
+    PreparedMethodRegistry(CallTelemetry<A> telemetry) {
         this.telemetry = telemetry;
     }
 
-    boolean existOn(Class<?> targetClass) {
+    boolean hasMethodsOn(Class<?> targetClass) {
         return isNotEmpty(methodsOf(targetClass));
     }
 
@@ -58,7 +58,7 @@ final class PreparedMethods<A extends Annotation> {
     private PreparedMethod prepare(TaggedMethod taggedMethod) {
         A annotation = taggedMethod.annotatedMethod().getAnnotation(telemetry.annotationType());
         requireInterceptable(annotation, taggedMethod);
-        boolean isStageAwaited = ReturnedStage.isReturnedBy(taggedMethod);
+        boolean isStageAwaited = ReturnedStageInspector.returnsStage(taggedMethod);
         List<TagReader> tagReaders = prepareTags(telemetry.tagsOf(annotation), taggedMethod, isStageAwaited);
         MethodRecorder methodRecorder = createRecorder(annotation, taggedMethod, tagReaders);
         return new PreparedMethod(taggedMethod.implementation(), methodRecorder, isStageAwaited, tagReaders);
@@ -89,7 +89,7 @@ final class PreparedMethods<A extends Annotation> {
     }
 
     private static List<TagReader> prepareTags(List<String> tags, TaggedMethod taggedMethod, boolean isStageAwaited) {
-        return isStageAwaited ? TagReaders.prepareForCompletion(taggedMethod, tags) : TagReaders.prepare(taggedMethod, tags);
+        return isStageAwaited ? TagReaderFactory.prepareForCompletion(taggedMethod, tags) : TagReaderFactory.prepare(taggedMethod, tags);
     }
 
     private MethodRecorder createRecorder(A annotation, TaggedMethod taggedMethod, List<TagReader> tagReaders) {

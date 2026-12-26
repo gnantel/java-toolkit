@@ -4,22 +4,22 @@ import java.lang.reflect.Method;
 import java.lang.reflect.Type;
 import java.util.concurrent.CompletionStage;
 
-/** The {@link CompletionStage} that an asynchronous method is declared to return, and the value it completes with. */
-public final class ReturnedStage {
+/** Finds out whether a method is declared to return a {@link CompletionStage}, and the type of the value that the stage completes with. */
+public final class ReturnedStageInspector {
     private static final Type VALUE_TYPE = CompletionStage.class.getTypeParameters()[0];
 
-    private ReturnedStage() {
+    private ReturnedStageInspector() {
     }
 
     /** Whether the method is declared to return a stage when it is called on instances of the bean's class. */
-    public static boolean isReturnedBy(TaggedMethod taggedMethod) {
+    public static boolean returnsStage(TaggedMethod taggedMethod) {
         Method methodWithDeclaredTypes = taggedMethod.methodWithDeclaredTypes();
-        Type returnType = DeclaredTypes
+        Type returnType = DeclaredTypeResolver
                 .resolveOnBean(methodWithDeclaredTypes.getGenericReturnType(), methodWithDeclaredTypes, taggedMethod.beanClass());
-        return DeclaredTypes.isAtLeastAsSpecific(returnType, CompletionStage.class);
+        return DeclaredTypeResolver.isAtLeastAsSpecific(returnType, CompletionStage.class);
     }
 
     static Type valueType(Type resolvedStageType) {
-        return DeclaredTypes.resolve(VALUE_TYPE, resolvedStageType, CompletionStage.class);
+        return DeclaredTypeResolver.resolve(VALUE_TYPE, resolvedStageType, CompletionStage.class);
     }
 }

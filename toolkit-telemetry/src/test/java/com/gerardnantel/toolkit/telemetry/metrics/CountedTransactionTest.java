@@ -19,15 +19,15 @@ class CountedTransactionTest {
 
     @Test
     void countsAFailedCommitAsAnError() {
-        MetricsContext.withRegistry()
-                .withUserConfiguration(Transactions.class)
-                .withBean(FailingCommits.class)
-                .withBean(Orders.class)
+        MetricsContextFactory.withRegistry()
+                .withUserConfiguration(TransactionConfiguration.class)
+                .withBean(FailingTransactionManager.class)
+                .withBean(OrderService.class)
                 .run(context -> {
-                    Throwable thrown = catchThrowable(() -> context.getBean(Orders.class).save());
+                    Throwable thrown = catchThrowable(() -> context.getBean(OrderService.class).save());
 
-                    assertThat(thrown).isSameAs(context.getBean(FailingCommits.class).failure);
-                    assertThat(RecordedCounts.ofJobs(context.getBean(MeterRegistry.class)))
+                    assertThat(thrown).isSameAs(context.getBean(FailingTransactionManager.class).failure);
+                    assertThat(RecordedCountReader.ofJobs(context.getBean(MeterRegistry.class)))
                             .containsOnly(Map.entry("jobs{error=true}", 1));
                 });
     }
@@ -35,11 +35,11 @@ class CountedTransactionTest {
     /** Turns on {@link Transactional}. */
     @Configuration(proxyBeanMethods = false)
     @EnableTransactionManagement
-    static class Transactions {
+    static class TransactionConfiguration {
     }
 
     /** A transaction manager whose transactions can't be committed. */
-    static class FailingCommits extends AbstractPlatformTransactionManager {
+    static class FailingTransactionManager extends AbstractPlatformTransactionManager {
         private final TransactionSystemException failure = new TransactionSystemException("commit failed");
 
         @Override
@@ -62,7 +62,7 @@ class CountedTransactionTest {
     }
 
     /** A bean whose method succeeds, but whose transaction doesn't. */
-    static class Orders {
+    static class OrderService {
         @Transactional
         @Counted("jobs")
         public void save() {

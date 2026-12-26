@@ -17,7 +17,7 @@ import org.junit.jupiter.api.Test;
 
 /** Tests that a tag that can't be read during a call is logged and has no value, and never throws. */
 class FailedReadTest {
-    private final List<Logger> loggers = List.of(loggerOf(TagReader.class), loggerOf(RuntimeStep.class));
+    private final List<Logger> loggers = List.of(loggerOf(TagReader.class), loggerOf(RuntimeStepReader.class));
     private final StringWriter log = new StringWriter();
     private final Appender captured = WriterAppender.newBuilder()
             .setName("captured")
@@ -74,7 +74,7 @@ class FailedReadTest {
 
     private static TagReader prepare(String tag) throws NoSuchMethodException {
         Method method = FailingBean.class.getDeclaredMethod("accept", Object.class);
-        return TagReaders.prepare(TaggedMethod.withOwnTags(method, FailingBean.class), List.of(tag)).getFirst();
+        return TagReaderFactory.prepare(TaggedMethod.withOwnTags(method, FailingBean.class), List.of(tag)).getFirst();
     }
 
     /** A bean whose tag method and text both fail. */

@@ -31,7 +31,7 @@ class TracedFailureTest {
 
     @Test
     void leavesOutATagThatCannotBeRead() {
-        TracedContext.withRecordingTracer().withBean(Greeter.class).run(context -> {
+        TracedContextFactory.withRecordingTracer().withBean(Greeter.class).run(context -> {
             assertThat(context.getBean(Greeter.class).greetInAMood("ada")).isEqualTo("Hello ada");
             assertThat(context.getBean(RecordedSpans.class).all()).singleElement()
                     .satisfies(recorded -> assertThat(recorded.getAttributes().isEmpty()).isTrue());
@@ -75,7 +75,7 @@ class TracedFailureTest {
         doThrow(new IllegalStateException("closing failed")).when(scope).close();
         CompletableFuture<String> greeting = new CompletableFuture<>();
 
-        TracedContext.withoutTracer()
+        TracedContextFactory.withoutTracer()
                 .withBean(Tracer.class, () -> tracer)
                 .withBean(Greeter.class)
                 .run(context -> assertThat(context.getBean(Greeter.class).greetLater(greeting)).isSameAs(greeting));
@@ -83,7 +83,7 @@ class TracedFailureTest {
     }
 
     private void assertCallsAreUnaffected() {
-        TracedContext.withoutTracer()
+        TracedContextFactory.withoutTracer()
                 .withBean(Tracer.class, () -> tracer)
                 .withBean(Greeter.class)
                 .run(context -> assertThat(context.getBean(Greeter.class).greet("ada")).isEqualTo("Hello ada"));
@@ -94,7 +94,7 @@ class TracedFailureTest {
         IllegalStateException failure = new IllegalStateException("method failed");
         when(span.error(any())).thenThrow(new IllegalStateException("error failed"));
 
-        TracedContext.withoutTracer().withBean(Tracer.class, () -> tracer).withBean(Greeter.class).run(context -> {
+        TracedContextFactory.withoutTracer().withBean(Tracer.class, () -> tracer).withBean(Greeter.class).run(context -> {
             Throwable thrown = catchThrowable(() -> context.getBean(Greeter.class).fail(failure));
             assertThat(thrown).isSameAs(failure).hasNoSuppressedExceptions();
         });

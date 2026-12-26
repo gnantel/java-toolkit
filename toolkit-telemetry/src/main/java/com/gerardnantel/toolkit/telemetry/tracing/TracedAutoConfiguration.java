@@ -1,6 +1,6 @@
 package com.gerardnantel.toolkit.telemetry.tracing;
 
-import com.gerardnantel.toolkit.telemetry.interception.CallAdvisors;
+import com.gerardnantel.toolkit.telemetry.interception.CallAdvisorFactory;
 import com.gerardnantel.toolkit.telemetry.interception.CallInterceptionRegistrar;
 import io.micrometer.tracing.Tracer;
 import org.springframework.aop.Advisor;
@@ -35,6 +35,6 @@ public final class TracedAutoConfiguration {
     @Bean
     @Role(BeanDefinition.ROLE_INFRASTRUCTURE)
     static Advisor tracedAdvisor(ObjectProvider<Tracer> tracer) {
-        return CallAdvisors.create(new TracedTelemetry(SingletonSupplier.of(tracer::getObject)), ORDER);
+        return CallAdvisorFactory.create(new TracedTelemetry(SingletonSupplier.of(tracer::getObject)), ORDER);
     }
 }
