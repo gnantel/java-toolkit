@@ -1,8 +1,9 @@
 # Changes here will be overwritten by Copier; NEVER EDIT MANUALLY
-_commit: de3285a
+_commit: 8dc1e48
 _src_path: gh:gnantel/project-template
 ci: true
 java_group_id: com.gerardnantel
+java_layout: single
 language: java
 project_description: A toolkit of reusable Java libraries
 project_kind: library
