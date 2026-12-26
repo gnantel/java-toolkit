@@ -1,10 +1,9 @@
 package com.gerardnantel.toolkit.telemetry.tags;
 
+import com.gerardnantel.toolkit.telemetry.failures.FailureLogLevel;
 import java.lang.invoke.MethodHandle;
 import java.lang.reflect.Method;
 import java.util.Optional;
-import java.util.concurrent.atomic.AtomicBoolean;
-import org.apache.logging.log4j.Level;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.jspecify.annotations.Nullable;
@@ -17,7 +16,7 @@ public final class TagReader {
     private final boolean readAfterCall;
     private final MethodHandle valueHandle;
     private final Method method;
-    private final AtomicBoolean hasWarned = new AtomicBoolean();
+    private final FailureLogLevel failureLogLevel = new FailureLogLevel();
 
     TagReader(String key, boolean readAfterCall, MethodHandle valueHandle, Method method) {
         this.key = key;
@@ -57,7 +56,6 @@ public final class TagReader {
     }
 
     private void logFailure(Throwable failure) {
-        Level level = hasWarned.getAndSet(true) ? Level.DEBUG : Level.WARN;
-        LOGGER.log(level, "Cannot read tag {} of {}", key, method, failure);
+        LOGGER.log(failureLogLevel.next(), "Cannot read tag {} of {}", key, method, failure);
     }
 }
