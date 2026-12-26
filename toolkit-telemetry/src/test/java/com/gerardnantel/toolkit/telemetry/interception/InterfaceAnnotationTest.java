@@ -189,24 +189,30 @@ class InterfaceAnnotationTest {
 
     @Test
     void rejectsAnUnknownParameterInTheTagOfAnInterfaceMethod() {
-        assertStartupFailure(MistakenBean.class, "name={jobName}", "Mistaken.accept(", "MistakenBean", "no parameter jobName");
+        assertStartupFailure(
+                TaskWithMistakenTagBean.class,
+                "name={jobName}",
+                "TaskWithMistakenTag.accept(",
+                "TaskWithMistakenTagBean",
+                "no parameter jobName"
+        );
     }
 
     /** An interface whose tag has the name of the implementation's parameter rather than of its own. */
-    interface Mistaken {
+    interface TaskWithMistakenTag {
         @Recorded("name={jobName}")
         void accept(String name);
     }
 
     /** A bean that inherits the mistake. */
-    static class MistakenBean implements Mistaken {
+    static class TaskWithMistakenTagBean implements TaskWithMistakenTag {
         @Override
         public void accept(String jobName) {
         }
     }
 
     @ParameterizedTest
-    @ValueSource(classes = {FinalTask.class, StaticMethodBean.class})
+    @ValueSource(classes = {FinalTask.class, TaskWithStaticMethodBean.class})
     void rejectsAMethodThatAProxyCannotIntercept(Class<?> beanClass) {
         assertStartupFailure(beanClass, beanClass.getSimpleName(), "private, static or final");
     }
@@ -219,14 +225,14 @@ class InterfaceAnnotationTest {
     }
 
     /** An interface whose annotated method is static. */
-    interface StaticMethod {
+    interface TaskWithStaticMethod {
         @Recorded
         static void run() {
         }
     }
 
     /** A bean of the interface with the static method. */
-    static class StaticMethodBean implements StaticMethod {
+    static class TaskWithStaticMethodBean implements TaskWithStaticMethod {
     }
 
     private void assertRecordedTagsOfRun(Class<? extends Runnable> beanClass, String... tags) {
