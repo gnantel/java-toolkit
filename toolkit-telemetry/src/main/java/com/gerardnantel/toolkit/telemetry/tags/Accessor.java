@@ -24,6 +24,6 @@ record Accessor(MethodHandle handle, Type valueType) {
     }
 
     Accessor orNarrower(Accessor other) {
-        return DeclaredTypeResolver.isAtLeastAsSpecific(other.valueType(), valueType) ? other : this;
+        return TypeSpecificityChecker.isAtLeastAsSpecific(other.valueType(), valueType) ? other : this;
     }
 }

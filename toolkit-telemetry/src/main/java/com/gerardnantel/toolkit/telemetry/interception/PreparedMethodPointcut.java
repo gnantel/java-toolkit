@@ -8,9 +8,9 @@ import org.springframework.aop.support.StaticMethodMatcherPointcut;
  * class filter prepares all of the class's methods for a mistake in any of them to stop the application from starting.
  */
 final class PreparedMethodPointcut extends StaticMethodMatcherPointcut {
-    private final PreparedMethodRegistry<?> preparedMethodRegistry;
+    private final PreparedMethodRegistry preparedMethodRegistry;
 
-    PreparedMethodPointcut(PreparedMethodRegistry<?> preparedMethodRegistry) {
+    PreparedMethodPointcut(PreparedMethodRegistry preparedMethodRegistry) {
         this.preparedMethodRegistry = preparedMethodRegistry;
         setClassFilter(preparedMethodRegistry::hasMethodsOn);
     }

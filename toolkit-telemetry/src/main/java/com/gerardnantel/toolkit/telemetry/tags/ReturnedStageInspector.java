@@ -16,7 +16,7 @@ public final class ReturnedStageInspector {
         Method methodWithDeclaredTypes = taggedMethod.methodWithDeclaredTypes();
         Type returnType = DeclaredTypeResolver
                 .resolveOnBean(methodWithDeclaredTypes.getGenericReturnType(), methodWithDeclaredTypes, taggedMethod.beanClass());
-        return DeclaredTypeResolver.isAtLeastAsSpecific(returnType, CompletionStage.class);
+        return TypeSpecificityChecker.isAtLeastAsSpecific(returnType, CompletionStage.class);
     }
 
     static Type valueType(Type resolvedStageType) {

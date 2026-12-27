@@ -14,7 +14,13 @@ import java.util.Set;
  * a call, once per class of value.
  */
 public final class TagReaderFactory {
-    private TagReaderFactory() {
+    private final TaggedMethod taggedMethod;
+    private final PathCompiler pathCompiler;
+    private final Set<String> usedKeys = new HashSet<>();
+
+    private TagReaderFactory(TaggedMethod taggedMethod, boolean isStageAwaited) {
+        this.taggedMethod = taggedMethod;
+        this.pathCompiler = new PathCompiler(taggedMethod, isStageAwaited);
     }
 
     /**
@@ -24,25 +30,24 @@ public final class TagReaderFactory {
      *             if a tag is malformed, repeats a key or refers to something that doesn't exist
      */
     public static List<TagReader> prepare(TaggedMethod taggedMethod, List<String> tags) {
-        return prepareAll(new PathCompiler(taggedMethod, false), taggedMethod, tags);
+        return new TagReaderFactory(taggedMethod, false).prepareAll(tags);
     }
 
-    private static List<TagReader> prepareAll(PathCompiler compiler, TaggedMethod taggedMethod, List<String> tags) {
-        Set<String> usedKeys = new HashSet<>();
-        return tags.stream().map(tag -> prepareTag(compiler, usedKeys, taggedMethod, tag)).toList();
+    private List<TagReader> prepareAll(List<String> tags) {
+        return tags.stream().map(this::prepareTag).toList();
     }
 
-    private static TagReader prepareTag(PathCompiler compiler, Set<String> usedKeys, TaggedMethod taggedMethod, String tag) {
+    private TagReader prepareTag(String tag) {
         try {
             TagExpression expression = TagParser.parse(tag);
-            claimKey(usedKeys, expression.key());
-            return createReader(compiler, expression, taggedMethod.implementation());
+            claimKey(expression.key());
+            return createReader(expression);
         } catch (IllegalArgumentException e) {
             throw asIllegalArgument(e, "Invalid tag \"{}\" on {}: {}", tag, taggedMethod, e.getMessage());
         }
     }
 
-    private static void claimKey(Set<String> usedKeys, String key) {
+    private void claimKey(String key) {
         boolean isNewKey = usedKeys.add(key);
         if (isNewKey) {
             return;
@@ -50,11 +55,12 @@ public final class TagReaderFactory {
         throw newIllegalArgument("the key \"{}\" is already used", key);
     }
 
-    private static TagReader createReader(PathCompiler compiler, TagExpression expression, Method method) {
+    private TagReader createReader(TagExpression expression) {
+        Method method = taggedMethod.implementation();
         return switch (expression.value()) {
             case TagExpression.Literal literal ->
                 new TagReader(expression.key(), false, PathCompiler.compileLiteral(literal), method);
-            case TagExpression.TagPath path -> new TagReader(expression.key(), path.isReadAfterCall(), compiler.compile(path), method);
+            case TagExpression.TagPath path -> new TagReader(expression.key(), path.isReadAfterCall(), pathCompiler.compile(path), method);
         };
     }
 
@@ -63,6 +69,6 @@ public final class TagReaderFactory {
      * {@code return} is the value that the stage completes with. It is checked against the stage's type argument.
      */
     public static List<TagReader> prepareForCompletion(TaggedMethod taggedMethod, List<String> tags) {
-        return prepareAll(new PathCompiler(taggedMethod, true), taggedMethod, tags);
+        return new TagReaderFactory(taggedMethod, true).prepareAll(tags);
     }
 }
