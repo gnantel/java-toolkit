@@ -8,9 +8,9 @@ import org.jspecify.annotations.Nullable;
 
 /** Records the calls of prepared methods and passes every other call through. */
 final class CallInterceptor implements MethodInterceptor {
-    private final PreparedMethodRegistry<?> preparedMethodRegistry;
+    private final PreparedMethodRegistry preparedMethodRegistry;
 
-    CallInterceptor(PreparedMethodRegistry<?> preparedMethodRegistry) {
+    CallInterceptor(PreparedMethodRegistry preparedMethodRegistry) {
         this.preparedMethodRegistry = preparedMethodRegistry;
     }
 

@@ -17,7 +17,7 @@ public final class CallAdvisorFactory {
      *            the advisor's position among the others around a method, where the lowest value is outermost
      */
     public static <A extends Annotation> Advisor create(CallTelemetry<A> telemetry, int order) {
-        PreparedMethodRegistry<A> preparedMethodRegistry = new PreparedMethodRegistry<>(telemetry);
+        PreparedMethodRegistry preparedMethodRegistry = new PreparedMethodRegistry(new PreparedMethodFactory<>(telemetry));
         DefaultPointcutAdvisor advisor = new DefaultPointcutAdvisor(
                 new PreparedMethodPointcut(preparedMethodRegistry),
                 new CallInterceptor(preparedMethodRegistry)
