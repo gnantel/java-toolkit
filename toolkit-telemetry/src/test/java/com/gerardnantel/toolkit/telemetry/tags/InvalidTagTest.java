@@ -33,9 +33,12 @@ class InvalidTagTest {
                     "job={this.unknown}      | no readable property unknown",
                     "job={this.LIMIT}        | no readable property LIMIT",
                     "job={this.cancel}       | no readable property cancel",
+                    "job={this.eligible}     | no readable property eligible",
+                    "job={jobId.hash}        | no readable property hash",
                     "job={this.unknown()}    | no accessible method unknown()",
                     "job={this.reset()}      | no accessible method reset()",
                     "job={this.count()}      | no accessible method count()",
+                    "job={this.create()}     | no accessible method create()",
                     "job={other.secret()}    | no accessible method secret()",
                     "job={-return}           | the return value can't be read before the call"
             }
@@ -86,6 +89,10 @@ class InvalidTagTest {
     private static final class JobService {
         private static final int LIMIT = 10;
 
+        static String create() {
+            return "created";
+        }
+
         String find(String jobId, List<String> items, JobService other) {
             return jobId;
         }
@@ -95,6 +102,10 @@ class InvalidTagTest {
 
         String cancel() {
             return "cancelled";
+        }
+
+        String isEligible() {
+            return "maybe";
         }
 
         void reset() {

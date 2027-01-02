@@ -39,7 +39,9 @@ class GenericTypeTest {
                 "inheritedMethod={this.configs().getFirst().name},        job-1",
                 "inheritedParameter={config.name},                        job-1",
                 "returnValue={return.getFirst().name},                    job-1",
-                "array={jobArray.getClass().simpleName},                  Job[]"
+                "array={jobArray.getClass().simpleName},                  Job[]",
+                "arrayOfGenericType={jobLists.getClass().simpleName},     List[]",
+                "arrayOfTypeVariable={configArray.getClass().simpleName}, Job[]"
         }
     )
     void readsThroughAGenericType(String tag, String expected) {
@@ -65,7 +67,9 @@ class GenericTypeTest {
                     "inheritedGetter={this.currentConfig.nmae}",
                     "inheritedMethod={this.configs().getFirst().nmae}",
                     "inheritedParameter={config.nmae}",
-                    "returnValue={return.getFirst().nmae}"
+                    "returnValue={return.getFirst().nmae}",
+                    "arrayOfGenericType={jobLists.nmae}",
+                    "arrayOfTypeVariable={configArray.nmae}"
             }
     )
     void rejectsAMistakeAfterAGenericType(String tag) {
@@ -142,6 +146,8 @@ class GenericTypeTest {
                 new Page<>(jobs),
                 node,
                 new Link(),
+                new Job[] {JOB},
+                new List[] {jobs},
                 new Job[] {JOB},
                 JOB,
                 jobsByName,
@@ -256,6 +262,8 @@ class GenericTypeTest {
                 Node<Job> node,
                 C chain,
                 Job[] jobArray,
+                List<Job>[] jobLists,
+                T[] configArray,
                 Object anything,
                 Map<String, Object> labels,
                 List rawJobs,
