@@ -1,5 +1,5 @@
 # Changes here will be overwritten by Copier; NEVER EDIT MANUALLY
-_commit: 8dc1e48
+_commit: 9fc5f7c
 _src_path: gh:gnantel/project-template
 ci: true
 java_group_id: com.gerardnantel
@@ -8,4 +8,5 @@ language: java
 project_description: A toolkit of reusable Java libraries
 project_kind: library
 project_name: java-toolkit
+repository_role: standalone
 spring_boot: false

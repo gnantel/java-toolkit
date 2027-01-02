@@ -8,6 +8,6 @@ already_retrying=$(jq -r '.stop_hook_active // false' <<<"$stop_event") || exit 
 [ "$already_retrying" = "true" ] && exit 0
 
 session_directory=$(jq -r '.cwd // empty' <<<"$stop_event")
-checkout_root=$(project_checkout_root "$session_directory") || checkout_root=$CLAUDE_PROJECT_DIR
+checkout_root=$(this_project_checkout_root "$session_directory") || checkout_root=$CLAUDE_PROJECT_DIR
 cd "$checkout_root" || exit 1
 mise exec -- just lint >&2 || exit 2
