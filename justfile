@@ -1,5 +1,5 @@
 # Entry points shared by every project: fmt, fmt-files (format only the given files,
-# ignoring other file types; used by the git and Claude hooks), lint (check only), test, check.
+# ignoring other file types; used by the git and Claude Code hooks), lint (check only), test, check.
 # `dev` is defined only by variants that have something to run.
 
 fmt:

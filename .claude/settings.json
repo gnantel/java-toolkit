@@ -40,7 +40,7 @@
     "personal": {
       "source": {
         "source": "github",
-        "repo": "gnantel/claude-plugins"
+        "repo": "gnantel/agent-plugins"
       }
     }
   },
